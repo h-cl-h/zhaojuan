@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>照卷 · 小说上下文核对</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side"></aside>
+  <div id="shade" data-act="menu"></div>
+  <main>
+    <header>
+      <div class="landscape" aria-hidden="true"><!--SCENE--></div>
+      <div class="row"><button id="menu" data-act="menu" class="icon" aria-label="目录"></button><div><h1 id="heading"></h1><div id="subtitle"></div></div></div>
+      <div id="actions" class="row"></div>
+    </header>
+    <section id="work"></section>
+  </main>
+</div>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status"></div>
+<input id="files" type="file" accept=".txt,.md,.markdown,.docx" multiple hidden>
+<input id="restore" type="file" accept=".json" hidden>
+<!--PORTABLE-->
+<!--HOSTED-->
+<script>const SITE_URL="https://github.com/h-cl-h/zhaojuan"</script>
+<script>/*CORE*/</script>
+<script>/*ASSIST*/</script>
+<script>/*FILES*/</script>
+<script>/*MODELS*/</script>
+<script>/*EXTRA*/</script>
+<script>/*APP*/</script>
+</body></html>

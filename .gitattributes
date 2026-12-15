@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+照卷.html linguist-generated=true
+integration/plugins/zhaojuan/assistant.js linguist-generated=true
+integration/plugins/zhaojuan/core.js linguist-generated=true

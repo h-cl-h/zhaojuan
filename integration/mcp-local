@@ -1,0 +1,5 @@
+#!/bin/zsh
+set -eu
+cd -- "$(dirname -- "$0")/plugins/zhaojuan"
+if command -v node >/dev/null 2>&1; then exec node ./server.cjs; fi
+exec /Applications/ChatGPT.app/Contents/Resources/node ./server.cjs

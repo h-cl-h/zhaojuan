@@ -1,0 +1,10 @@
+{
+  "name": "zhaojuan-local",
+  "interface": {"displayName":"照卷 · 本机"},
+  "plugins": [{
+    "name":"zhaojuan",
+    "source":{"source":"local","path":"./plugins/zhaojuan"},
+    "policy":{"installation":"AVAILABLE","authentication":"ON_INSTALL"},
+    "category":"Productivity"
+  }]
+}

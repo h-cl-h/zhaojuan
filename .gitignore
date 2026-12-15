@@ -1,0 +1,30 @@
+# Local builds, downloads and machine-specific files
+.DS_Store
+Thumbs.db
+*.app/
+*.dSYM/
+*.zip
+*.dmg
+node_modules/
+.release/
+发布到GitHub.command
+*.log
+
+# Credentials and user data
+.env
+.env.*
+*.pem
+*.p12
+*.key
+library.json
+previous.json
+pre-v*.json
+*照卷备份*.json
+inbox/
+api-keys/
+*.docx
+*.txt
+*.sqlite*
+*.db
+/dist/
+/发布包/

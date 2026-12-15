@@ -1,0 +1,302 @@
+import AppKit
+import WebKit
+import UniformTypeIdentifiers
+
+@MainActor
+final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandlerWithReply, NSWindowDelegate {
+    let test = CommandLine.arguments.contains("--smoke-test")
+    let bridgeID=UUID(uuidString:ProcessInfo.processInfo.environment["ZJ_SMOKE_MCP"] ?? "")
+    lazy var directory: URL = {
+        if test,let key=bridgeID {
+            return FileManager.default.temporaryDirectory.appendingPathComponent("ZhaoJuanBridge-"+key.uuidString).appendingPathComponent("Library/Application Support/ZhaoJuan")
+        }
+        if test { return FileManager.default.temporaryDirectory.appendingPathComponent("ZhaoJuanTest-"+UUID().uuidString) }
+        return FileManager.default.urls(for: .applicationSupportDirectory, in:.userDomainMask)[0].appendingPathComponent("ZhaoJuan")
+    }()
+    lazy var reviewKeys = ReviewKeys(test:test)
+    var reviewer:Process?
+    var store: URL { directory.appendingPathComponent("library.json") }
+    var window: NSWindow!
+    var web: WKWebView!
+    var pendingQuit = false
+    var loaded = false
+    var testPhase = ProcessInfo.processInfo.environment["ZJ_SMOKE_PHASE"] == "resume" ? 1 : 0
+    var latestBackup = Date.distantPast
+    var initialFileRead = false
+    var lastRead:Data?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let menu = NSMenu()
+        func section(_ name:String) -> NSMenu {
+            let item = NSMenuItem()
+            let submenu = NSMenu(title:name)
+            item.submenu = submenu
+            menu.addItem(item)
+            return submenu
+        }
+        let app = section("照卷")
+        app.addItem(withTitle:"关于照卷", action:#selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent:"")
+        app.addItem(.separator())
+        app.addItem(withTitle:"隐藏照卷",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
+        app.addItem(withTitle:"退出照卷",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        let file = section("作品")
+        file.addItem(withTitle:"新建作品",action:#selector(newBook),keyEquivalent:"n").target = self
+        file.addItem(withTitle:"导入前文…",action:#selector(importBook),keyEquivalent:"o").target = self
+        file.addItem(withTitle:"备份与恢复…",action:#selector(backup),keyEquivalent:"s").target = self
+        file.addItem(.separator())
+        file.addItem(withTitle:"关闭窗口",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
+        let edit = section("编辑")
+        for (label,selector,key) in [("撤销","undo:","z"),("重做","redo:","Z"),("剪切","cut:","x"),("复制","copy:","c"),("粘贴","paste:","v"),("全选","selectAll:","a")] {
+            edit.addItem(withTitle:label,action:NSSelectorFromString(selector),keyEquivalent:key)
+        }
+        let win = section("窗口")
+        win.addItem(withTitle:"最小化",action:#selector(NSWindow.performMiniaturize(_:)),keyEquivalent:"m")
+        win.addItem(withTitle:"缩放",action:#selector(NSWindow.performZoom(_:)),keyEquivalent:"")
+        NSApp.mainMenu = menu
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
+        config.userContentController.addScriptMessageHandler(self, contentWorld:.page, name:"vault")
+        web = WKWebView(frame:.zero,configuration:config)
+        web.uiDelegate = self
+        web.navigationDelegate = self
+        web.allowsBackForwardNavigationGestures = false
+        let size = NSScreen.main?.visibleFrame.size ?? NSSize(width:1280,height:850)
+        let frame = NSRect(x:0,y:0,width:min(1460,size.width*0.93),height:min(965,size.height*0.91))
+        window = NSWindow(contentRect:frame,styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],backing:.buffered,defer:false)
+        window.styleMask.remove(.fullSizeContentView)
+        window.title = "照卷"
+        window.titlebarAppearsTransparent = true
+        window.backgroundColor = NSColor(red:0.972,green:0.972,blue:0.957,alpha:1)
+        window.contentView = web
+        window.isReleasedWhenClosed = false
+        window.minSize = NSSize(width:880,height:600)
+        window.delegate = self
+        window.center()
+        if !test {
+            window.setFrameAutosaveName("MainWindow")
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps:true)
+        } else {
+            DispatchQueue.main.asyncAfter(deadline:.now()+240) { self.fail("WebKit smoke test timed out") }
+        }
+        guard let url = Bundle.main.url(forResource:"index",withExtension:"html") else { fail("No interface resource") }
+        web.loadFileURL(url,allowingReadAccessTo:url)
+    }
+    func command(_ name: String) {
+        web.evaluateJavaScript("if(!document.querySelector('dialog').open)action('\(name)')\nvoid 0")
+    }
+    @objc func newBook() { command("new") }
+    @objc func importBook() { command("import") }
+    @objc func backup() { command("backup") }
+
+    func userContentController(_ userContentController:WKUserContentController, didReceive message:WKScriptMessage, replyHandler:@escaping (Any?,String?)->Void) {
+        guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true,
+              let body=message.body as? [String:Any], let action=body["action"] as? String else {
+            replyHandler(nil,"无法识别的请求。");return
+        }
+        let data = body["data"] as? String
+        do {
+            switch action {
+            case "load":
+                try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
+                let raw=FileManager.default.fileExists(atPath:store.path) ? try String(contentsOf:store,encoding:.utf8) : "null"
+                lastRead=Data(raw.utf8)
+                initialFileRead = true
+                replyHandler(raw,nil)
+            case "save":
+                guard initialFileRead,let text=data, text.hasPrefix("{") else {replyHandler(nil,"存档异常。");return}
+                let live=FileManager.default.fileExists(atPath:store.path) ? try Data(contentsOf:store) : Data("null".utf8)
+                guard live==lastRead else{replyHandler(nil,"书库在另一窗口有修改，请先备份再重新打开。");return}
+                if Date().timeIntervalSince(latestBackup)>600,FileManager.default.fileExists(atPath:store.path) {
+                    let old=try Data(contentsOf:store)
+                    try old.write(to:directory.appendingPathComponent("previous.json"),options:.atomic)
+                    latestBackup=Date()
+                }
+                try Data(text.utf8).write(to:store,options:.atomic)
+                lastRead=Data(text.utf8)
+                replyHandler(true,nil)
+            case "inbox","consume":
+                replyHandler(try handleMail(action,data ?? ""),nil)
+            case "keyCreate":
+                replyHandler(try reviewKeys.create(data ?? ""),nil)
+            case "keyRemove":
+                try reviewKeys.remove(data ?? "")
+                replyHandler(true,nil)
+            case "cloudReview":
+                Task { @MainActor in
+                    do {replyHandler(try await cloudReview(data ?? ""),nil)}
+                    catch {replyHandler(nil,error.localizedDescription)}
+                }
+            case "review","models":
+                Task { @MainActor in
+                    do {replyHandler(try await review(data ?? "",listOnly:action=="models"),nil)}
+                    catch {replyHandler(nil,error.localizedDescription)}
+                }
+            case "openWebsite":
+                guard let url=URL(string:"https://github.com/h-cl-h/zhaojuan"),NSWorkspace.shared.open(url) else {
+                    replyHandler(nil,"请复制网址并在浏览器打开。");return
+                }
+                replyHandler(true,nil)
+            case "copy":
+                guard let text=data else {replyHandler(nil,"没有可复制内容。");return}
+                NSPasteboard.general.clearContents()
+                if NSPasteboard.general.setString(text,forType:.string) {replyHandler(true,nil)}
+                else {replyHandler(nil,"无法写入剪贴板。")}
+            case "export":
+                guard let text=data,let name=body["name"] as? String else {replyHandler(nil,"没有可导出内容。");return}
+                let panel=NSSavePanel()
+                panel.nameFieldStringValue=name
+                panel.allowedContentTypes=name.hasSuffix(".json") ? [.json] : [.plainText]
+                panel.beginSheetModal(for:window) { response in
+                    guard response == .OK,let url=panel.url else {replyHandler(false,nil);return}
+                    do {try Data(text.utf8).write(to:url,options:.atomic);replyHandler(true,nil)}
+                    catch {replyHandler(nil,error.localizedDescription)}
+                }
+            default:replyHandler(nil,"未知的文件操作。")
+            }
+        } catch {replyHandler(nil,error.localizedDescription)}
+    }
+    func webView(_ webView:WKWebView,runOpenPanelWith parameters:WKOpenPanelParameters,initiatedByFrame frame:WKFrameInfo,completionHandler:@escaping ([URL]?)->Void) {
+        let panel=NSOpenPanel()
+        panel.canChooseDirectories=false
+        panel.allowsMultipleSelection=parameters.allowsMultipleSelection
+        panel.allowedContentTypes=["txt","md","markdown","docx","json"].compactMap{UTType(filenameExtension:$0)}
+        panel.beginSheetModal(for:window){response in completionHandler(response == .OK ? panel.urls:nil)}
+    }
+    func webView(_ webView:WKWebView,decidePolicyFor navigationAction:WKNavigationAction,decisionHandler:@escaping(WKNavigationActionPolicy)->Void) {
+        guard let url=navigationAction.request.url,url.isFileURL,url.standardizedFileURL==Bundle.main.url(forResource:"index",withExtension:"html")?.standardizedFileURL else {
+            decisionHandler(.cancel);return
+        }
+        decisionHandler(.allow)
+    }
+    func windowShouldClose(_ sender:NSWindow)->Bool {
+        NSApp.terminate(nil)
+        return false
+    }
+    func applicationShouldTerminate(_ sender:NSApplication)->NSApplication.TerminateReply {
+        if !loaded || test {return .terminateNow}
+        if pendingQuit {return .terminateLater}
+        pendingQuit=true
+        web.callAsyncJavaScript("return await window.safeClose()",arguments:[:],in:nil,in:.page) { result in
+            var ok=false
+            if case .success(let value)=result {ok=(value as? Bool)==true}
+            if !ok {
+                let alert=NSAlert()
+                alert.messageText="尚未确认保存成功"
+                alert.informativeText="建议先返回照卷，导出作品备份后再退出。"
+                alert.addButton(withTitle:"返回")
+                alert.addButton(withTitle:"仍然退出")
+                ok=alert.runModal() == .alertSecondButtonReturn
+            }
+            self.pendingQuit=false
+            sender.reply(toApplicationShouldTerminate:ok)
+        }
+        return .terminateLater
+    }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if test {fail("Web process terminated")}
+        loaded=false
+        webView.reload()
+    }
+    func fail(_ msg:String)->Never {
+        FileHandle.standardError.write(Data((msg+"\n").utf8))
+        exit(1)
+    }
+    func webView(_ webView:WKWebView,didFinish navigation:WKNavigation!) {
+        loaded=true
+        guard test else {return}
+        let probe="""
+        for(let i=0;i<100&&!document.querySelector('#draft');i++) await new Promise(r=>setTimeout(r,40))
+        if(!document.querySelector('#draft'))throw Error(document.body.innerText)
+        if(!Files.mac)throw Error('Mac bridge missing')
+        if(phase===0){
+          help()
+          if(!document.querySelector('.websiteLink')?.textContent.includes('https://github.com/h-cl-h/zhaojuan'))throw Error('Missing website')
+          closeModal()
+          if(document.querySelectorAll('.issue').length!==3) throw Error('Unexpected report')
+          await action('fix',analysis.conflicts[0].id)
+          const x=analysis.conflicts[0]
+          changeForm(active(),{...x.now,para:x.row.no})
+          await action('saveChange')
+          if(document.querySelectorAll('.issue').length!==1)throw Error('Event failed')
+          if(modelTest){
+            await modelDialog()
+            const first=document.querySelector('#modelSelect').available[0]
+            if(!first)throw Error('No local model')
+            document.querySelector('#modelSelect').value=first.name
+            await testModel()
+            const status=document.querySelector('#testStatus').textContent
+            if(!status.includes('连接成功'))throw Error(status)
+            await saveModel()
+            if(library.reviewModel!==first.name)throw Error('Model not saved')
+          }
+          if(apiPort){
+            await modelDialog()
+            document.querySelector('#provider').value='compatible'
+            await renderProvider()
+            document.querySelector('#baseURL').value='http://127.0.0.1:'+apiPort+'/v1'
+            document.querySelector('#remoteModel').value='test-chat'
+            document.querySelector('#apiKey').value='fixture-only'
+            await saveModel()
+            if(!activeAPI()||JSON.stringify(library).includes('fixture-only'))throw Error('Credential persistence failed')
+          }
+          if(bridgeTest){b.share=2;save()}
+          if(!await window.safeClose())throw Error('Save failed')
+        }else{
+          if(document.querySelectorAll('.issue').length!==1)throw Error('Read-back failed')
+          if(modelTest&&!library.reviewModel)throw Error('Model preference lost')
+          if(apiPort){
+            const remote=activeAPI()
+            if(!remote||remote.key)throw Error('Missing saved API')
+            try{
+              const result=await reviewOne(analysis.conflicts[0],L.paragraphs(active()),remote.name,remote)
+              if(!result.cloud||result.reason!=='测试返回')throw Error('API bridge failed')
+            }finally{await removeProfile(remote.id)}
+            if(activeAPI()||profiles().length)throw Error('Credential removal failed')
+          }
+          go('ai')
+          if(!document.querySelector('#share'))throw Error('AI panel missing')
+          if(bridgeTest){
+            for(let i=0;i<160&&!mail.length;i++){await new Promise(r=>setTimeout(r,125));await loadMail()}
+            if(!mail[0]||mail[0].payload.text!=='桥接测试正文。')throw Error('Plugin delivery failed')
+            await action('previewMail','0')
+            await action('adoptMail')
+            if(b.draft.body!=='桥接测试正文。'||!b.previousDraft)throw Error('Adopt failed')
+            if(JSON.parse(await native('inbox',b.id)).length)throw Error('Inbox not consumed')
+            await action('restorePrevious')
+            if(!await window.safeClose())throw Error('Restore failed')
+          }
+          go('timeline')
+          if(!document.querySelector('.eventLine'))throw Error('Timeline missing')
+          go('pack')
+          if(!preview().includes('已确认设定'))throw Error('Context generation failed')
+        }
+        return true
+        """
+        web.callAsyncJavaScript(probe,arguments:["apiPort":Int(ProcessInfo.processInfo.environment["ZJ_SMOKE_PORT"] ?? "") ?? 0,"phase":testPhase,"bridgeTest":bridgeID != nil,"modelTest":CommandLine.arguments.contains("--test-model")],in:nil,in:.page) { result in
+            switch result {
+            case .failure(let error): self.fail("WebKit: \(error)")
+            case .success:
+                if self.testPhase==0 {
+                    if self.bridgeID != nil && ProcessInfo.processInfo.environment["ZJ_SMOKE_PHASE"] == "save" {exit(0)}
+                    self.testPhase=1
+                    self.web.reload()
+                }else{
+                    if self.bridgeID==nil {try? FileManager.default.removeItem(at:self.directory)}
+                    print("PASS: macOS WebKit, save, event timeline, reload, AI and context. Model requested:",CommandLine.arguments.contains("--test-model"))
+                    exit(0)
+                }
+            }
+        }
+    }
+}
+@main
+struct Entry {
+    @MainActor static func main() {
+        let delegate=App()
+        let app=NSApplication.shared
+        app.delegate=delegate
+        app.setActivationPolicy(delegate.test ? .accessory : .regular)
+        withExtendedLifetime(delegate) { app.run() }
+    }
+}

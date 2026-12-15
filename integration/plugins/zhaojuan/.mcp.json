@@ -1,0 +1,8 @@
+{
+  "mcpServers":{"zhaojuan":{
+    "type":"stdio",
+    "command":"node",
+    "args":["./server.cjs"],
+    "cwd":"."
+  }}
+}
