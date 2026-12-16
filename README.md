@@ -1,18 +1,37 @@
 # 照卷 · 小说上下文助手
 
+## 下载照卷 2.3
+
+**按电脑系统点下面的链接，下载一个文件就能开始。** 三种安装包都已带上运行所需的程序。日常核对无需注册、联网或填写 API Key。
+
+| 电脑 | 下载 | 安装后怎么打开 |
+| --- | --- | --- |
+| Windows 10 / 11，64 位 Intel 或 AMD | [下载安装程序 (.exe)](https://github.com/h-cl-h/zhaojuan/releases/download/v2.3.0/ZhaoJuan-2.3-Windows-x64-Setup.exe) | 双击安装，打开桌面或开始菜单中的「照卷」 |
+| macOS 13 及以上，Apple 芯片或 Intel | [下载 Mac 版 (.dmg)](https://github.com/h-cl-h/zhaojuan/releases/download/v2.3.0/ZhaoJuan-2.3-macOS.dmg) | 打开磁盘映像，将「照卷」拖入「应用程序」，从那里双击启动 |
+| Ubuntu / Debian，64 位 Intel 或 AMD | [下载 Linux 版 (.deb)](https://github.com/h-cl-h/zhaojuan/releases/download/v2.3.0/ZhaoJuan-2.3-Linux-amd64.deb) | 用系统的软件安装器打开，安装后在应用菜单搜索「照卷」 |
+| 想先试用，或无法安装 | [下载免安装离线版 (.html)](https://github.com/h-cl-h/zhaojuan/releases/download/v2.3.0/ZhaoJuan-2.3-Offline.html) | 保存在固定位置，双击用浏览器打开，支持检索、核对和时间线 |
+
+Mac 版使用独立窗口。Windows 和 Linux 版会自动打开本机浏览器，写作时请保留启动窗口。看到「已保存到本机」后，回到启动窗口按 Ctrl+C 退出。
+
+Windows 安装程序未签名，Mac 版仅有本地签名，未经 Apple 公证。若系统阻止打开，可先用离线版。离线版不调用模型，作品保存在当前浏览器，换版本或移动文件前请导出 JSON 备份。
+
+[全部下载与校验值](https://github.com/h-cl-h/zhaojuan/releases/tag/v2.3.0) · [使用说明](https://github.com/h-cl-h/zhaojuan/blob/main/docs/使用说明.md) · [下载可选的本机插件 2.1.0](https://github.com/h-cl-h/zhaojuan/releases/download/v2.3.0/ZhaoJuan-Plugin-2.1.0.zip) · [插件安装](https://github.com/h-cl-h/zhaojuan/blob/main/docs/插件安装.md)
+
+## 先试用
+
 长篇写到第六章，沈知夏从第三排靠窗换到了第二排。照卷会列出两处原文和出处。若剧情里确实换过座，可以把新座位记到时间线上，指定从哪一章、哪一段生效，以后核对时保留从前的座位记录。
 
 **日常核对不需要账号、API Key 或模型。** 需要第二种判断时，可以让本机 Ollama、DeepSeek 或其他兼容接口复核一处差异。
 
 ![照卷核对示例，左侧为新稿，右侧可查看座位、职业和生日的前文依据](docs/editor.png)
 
-[下载照卷 2.3 源码和离线版](https://github.com/h-cl-h/zhaojuan/archive/refs/heads/main.zip) · [使用说明](docs/使用说明.md) · [插件安装](docs/插件安装.md) · [ChatGPT 协作](docs/ChatGPT%20接入与试用.md)
+首次打开会看到虚构示例《潮汐来信》。点一条疑点查看出处，点「记为变化」记录有依据的剧情变化。点「新建作品」开始写自己的书。可以导入 TXT、Markdown、DOCX，检查全书或新稿，设置人物别名、故事日期和变化，按字符上限生成续写资料。
 
-## 先试用
+[ChatGPT 协作指南](docs/ChatGPT%20接入与试用.md) 介绍了手动传递内容和使用本机插件的方式。本机插件由外部客户端启动，需单独安装 [Node.js](https://nodejs.org/) 20 或更高版本。
 
-下载完整项目并解压，首次打开会看到虚构示例《潮汐来信》。只需离线核对时，用现代浏览器双击 **照卷.html**。可以导入 TXT、Markdown、DOCX，检查全书或新稿，设置人物别名、故事日期和变化，按字符上限生成续写资料。
+## 其他启动方式与书库位置
 
-需要模型复核或本机插件时，安装 [Node.js](https://nodejs.org/) 20 或更高版本，在解压后的文件夹里启动。运行时无需安装 npm 包。
+开发者也可以[下载源码](https://github.com/h-cl-h/zhaojuan/archive/refs/heads/main.zip)，安装 Node.js 20 或更高版本，在解压后的项目文件夹里启动。运行时无需安装 npm 包。
 
 | 系统 | 启动方法 | 本机书库目录 |
 | --- | --- | --- |
@@ -65,6 +84,12 @@ node start.cjs
 - macOS 13 及以上安装 Xcode 命令行工具后，运行 `zsh build-mac.sh` 构建本机架构的 `照卷.app`。运行 `node tests/mac.cjs` 验证 WebKit、应用重启、测试钥匙串条目读写与删除、模拟接口和提案流程。加 `--test-model` 可调用已安装的 Ollama 模型。
 - 浏览器测试需要 Chrome、Playwright 和 docx。在项目目录执行 `npm install --no-save --package-lock=false playwright docx`，再分别运行 `node tests/browser.cjs` 和 `node tests/settings.cjs`。测试使用示例书、临时书库和模拟接口，无需云端密钥。
 - 用本机已安装的模型运行 `node tests/model.cjs 模型名`，检查虚构的座位、年龄和生日案例。
+
+## 构建 Windows 与 Linux 安装包
+
+在 macOS 上安装 Xcode 命令行工具、Node.js、Python 3.9+、Pillow 与 NSIS 3，确认 `makensis` 可用。从仓库根目录运行 `python3 packaging/desktop.py`。输出位于 `dist/installers/`，可以用 `--only windows` 或 `--only linux` 单独构建。构建脚本从 Node.js 官方站下载目标平台的运行环境，并校验固定的 SHA-256 值。可用 `--cache 目录` 指定存放原始归档的路径。
+
+Mac 通用安装包使用 `zsh mac/package.sh`，输出到 `dist/zhaojuan-mac.dmg`。使用 `node site/build.cjs` 可生成 `dist/public/files/` 下的插件和离线版。
 
 ## 自建网页版
 
