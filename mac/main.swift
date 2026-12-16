@@ -52,6 +52,11 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
         let win = section("窗口")
         win.addItem(withTitle:"最小化",action:#selector(NSWindow.performMiniaturize(_:)),keyEquivalent:"m")
         win.addItem(withTitle:"缩放",action:#selector(NSWindow.performZoom(_:)),keyEquivalent:"")
+        win.addItem(.separator())
+        win.addItem(withTitle:"恢复默认窗口",action:#selector(restoreWindows),keyEquivalent:"").target = self
+        let sidebar = win.addItem(withTitle:"显示或隐藏侧边栏",action:#selector(toggleSidebar),keyEquivalent:"s")
+        sidebar.target = self
+        sidebar.keyEquivalentModifierMask = [.control,.command]
         NSApp.mainMenu = menu
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
@@ -64,9 +69,9 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
         let frame = NSRect(x:0,y:0,width:min(1460,size.width*0.93),height:min(965,size.height*0.91))
         window = NSWindow(contentRect:frame,styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],backing:.buffered,defer:false)
         window.styleMask.remove(.fullSizeContentView)
-        window.title = "照卷"
+        window.title = "照卷 · 小说写作助手"
         window.titlebarAppearsTransparent = true
-        window.backgroundColor = NSColor(red:0.972,green:0.972,blue:0.957,alpha:1)
+        window.backgroundColor = NSColor(red:0.984,green:0.981,blue:0.967,alpha:1)
         window.contentView = web
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width:880,height:600)
@@ -88,6 +93,8 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
     @objc func newBook() { command("new") }
     @objc func importBook() { command("import") }
     @objc func backup() { command("backup") }
+    @objc func restoreWindows() { command("restoreDesk") }
+    @objc func toggleSidebar() { command("menu") }
 
     func userContentController(_ userContentController:WKUserContentController, didReceive message:WKScriptMessage, replyHandler:@escaping (Any?,String?)->Void) {
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true,
@@ -251,6 +258,18 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
             try{
               const result=await reviewOne(analysis.conflicts[0],L.paragraphs(active()),remote.name,remote)
               if(!result.cloud||result.reason!=='测试返回')throw Error('API bridge failed')
+              const original=active().body
+              await action('view','compose')
+              await action('co_example','continue')
+              await action('co_preview')
+              if(!document.querySelector('[data-act="co_send"]'))throw Error('Missing writing confirmation')
+              await action('co_send')
+              if(!document.querySelector('.turn')?.textContent.includes('钟声从海雾深处传来。')||active().body!==original)throw Error('Writing reply failed')
+              await action('co_append','0')
+              if(!active().body.endsWith('钟声从海雾深处传来。'))throw Error('Writing append failed')
+              await action('co_undo')
+              if(active().body!==original)throw Error('Writing undo failed')
+              await action('showReport')
             }finally{await removeProfile(remote.id)}
             if(activeAPI()||profiles().length)throw Error('Credential removal failed')
           }

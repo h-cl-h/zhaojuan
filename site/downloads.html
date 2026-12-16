@@ -45,7 +45,7 @@ footer{padding:0 0 40px;flex-wrap:wrap;font-size:13px;color:#60766a}
 </style>
 </head>
 <body>
-<nav><a class="brand" href="/"><img alt="" src="/favicon.svg">照卷</a><a class="back" href="/"><span>←</span>返回核对新稿</a></nav>
+<nav><a class="brand" href="/"><img alt="" src="/favicon.svg">照卷</a><a class="back" href="/"><span>←</span>返回写作桌面</a></nav>
 <main>
 <header><!--SCENE--><h1>插件与下载</h1><p>选择适合这台电脑的版本，离线写作，随时核对前文。</p></header>
 <div class="grid">
@@ -68,12 +68,12 @@ footer{padding:0 0 40px;flex-wrap:wrap;font-size:13px;color:#60766a}
 <div class="copyline"><code id="install">codex plugin marketplace add ./integration
 codex plugin add zhaojuan@zhaojuan-local</code><button class="minor" id="copy" type="button">复制命令</button></div>
 <p>也可以在支持 stdio MCP 的客户端中使用 <code>node</code> 启动 <code>integration/plugins/zhaojuan/server.cjs</code>，参数请填写文件的完整路径。</p></li>
-<li><h3>授权当前作品</h3><p>打开桌面版「AI 协作」，先选择「只读」。在支持本地插件的对话里选中照卷，试着问“用照卷查一下沈知夏坐在哪里，给出章名和段号”。查询结果会进入发起请求的 AI 对话。</p></li>
+<li><h3>授权当前作品</h3><p>打开桌面版「协作与提案」，先选择「只读」。在支持本地插件的对话里选中照卷，试着问“用照卷查一下沈知夏坐在哪里，给出章名和段号”。查询结果会进入发起请求的 AI 对话。</p></li>
 </ol>
-<details><summary>普通网页对话也可以使用吗？</summary><p>可以手动传递。打开网页版「AI 协作」复制协作说明，粘贴到对话。将 AI 给出的查询请求带回照卷执行，检查并复制结果。插件本身只访问你在桌面版中授权的当前作品。</p></details>
+<details><summary>普通网页对话也可以使用吗？</summary><p>可以手动传递。打开网页版「协作与提案」复制协作说明，粘贴到对话。将 AI 给出的查询请求带回照卷执行，检查并复制结果。插件本身只访问你在桌面版中授权的当前作品。</p></details>
 </section>
 </main>
-<footer><span>照卷 · 小说上下文助手</span><a href="/">打开网页版 ↗</a></footer>
+<footer><span>照卷 · 小说写作助手</span><a href="/">打开网页版 ↗</a></footer>
 <script>
 document.getElementById('copy').onclick=async function(){
   const code=document.getElementById('install')

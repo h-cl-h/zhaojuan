@@ -50,7 +50,7 @@ function storeEvent(c,raw){
 function timelinePage(){
   const cs=chaptersWithDraft()
   header('时间线','查看人物状态，记录剧情中的合理变化',btn('changeNew','记录变化','plus','primary'))
-  $('#work').innerHTML=`<div class="panel">
+  Desk.content('timeline').innerHTML=`<div class="panel">
   <div class="row bar">${searchbox('eventQuery','查章名、人物、变化或原文')}<select id="timelineOrder"><option>章节顺序</option><option>故事日期</option></select>
   <label class="check"><input type="checkbox" id="includeAuto">显示自动提取</label></div>
   <div class="scroller wide stack"><div class="subtle">点击日期可标记故事时间。已确认变化从指定段落起生效，临时状态只影响当章。未标日期时沿用章节顺序。</div>
@@ -86,8 +86,8 @@ function timelinePage(){
   $('#eventQuery').oninput=$('#timelineOrder').onchange=$('#includeAuto').onchange=draw;draw()
 }
 function aiPage(){
-  header('AI 协作','管理 ChatGPT 可查询的内容和待确认的提案',btn('sample','复制试用提问','copy','primary'))
-  $('#work').innerHTML=`<div class="panel"><div class="titlebar"><h2>连接 ChatGPT</h2><span class="pill">${Files.desktop?(['未开放','只读','可投递'][b.share||0]):Files.hosted?'浏览器版':'独立网页版'}</span></div>
+  header('协作与提案','管理 ChatGPT 可查询的内容和待确认的提案',btn('sample','复制试用提问','copy','primary'))
+  Desk.content('ai').innerHTML=`<div class="panel"><div class="titlebar"><h2>连接 ChatGPT</h2><span class="pill">${Files.desktop?(['未开放','只读','可投递'][b.share||0]):Files.hosted?'浏览器版':'独立网页版'}</span></div>
     <div class="scroller wide stack">
     ${modelCard()}
     ${Files.desktop?`<label class="form">本机插件对《${esc(b.name)}》的权限<select id="share">
@@ -142,7 +142,7 @@ async function finishMail(m){
 function showProposal(m){
   const p=m.payload
   chosenMail=m
-  const body=p.type==='draft'?'<b>'+esc(p.title||'新稿')+'</b><div class="passage">'+esc(p.text)+'</div><small>采用后会替换新稿。保留一份被替换的草稿，可在 AI 协作中交换回来。</small>':
+  const body=p.type==='draft'?'<b>'+esc(p.title||'新稿')+'</b><div class="passage">'+esc(p.text)+'</div><small>采用后会替换新稿。保留一份被替换的草稿，可在协作与提案中交换回来。</small>':
     '<h3>'+esc(p.name)+' · '+esc(p.key)+'</h3><div class="passage">'+esc(p.value)+'</div><p>'+esc(p.note)+'</p><small>'+(p.type==='event'?esc(p.chapterTitle||'新稿')+' · 第'+(Number(p.para)||1)+'段起':'仅可新增设定，不会覆盖已有内容。')+'</small>'
   modal('审阅提案',body,submit('adoptMail',p.type==='draft'?'替换新稿并核对':'确认采用'))
 }
@@ -155,7 +155,7 @@ async function extraAction(a,v,x){
     case 'setDay':{
       const c=b.chapters[+v]||b.draft,d=$('#day').value
       if(d&&!L.validDate(d))throw Error('请填写有效日期。')
-      c.date=d;invalidate();save();go(view,chapter);break
+      c.date=d;invalidate();save();go(view,chapter);if(view!=='editor')run();break
     }
     case 'record':changeForm(active(),{...x.now,kind:x.old.kind||L.category(x.now.key),para:x.row.no,note:x.ai?.evidence||''});break
     case 'changeNew':changeForm(b.draft.body.trim()?b.draft:b.chapters.at(-1)||b.draft);break
@@ -164,14 +164,14 @@ async function extraAction(a,v,x){
       const [n,id]=v.split(','),c=cs[+n],f=c.changes.find(e=>e.id===id)
       if(a==='eventEdit')changeForm(c,f,true)
       else if(a==='eventDel')modal('移除这次变化？','<p>后续核对将回到上一次记录。原文会保留。</p>',submit('eventRemove','移除记录',v))
-      else{c.changes=c.changes.filter(g=>g.id!==id);save();invalidate();go('timeline')}
+      else{c.changes=c.changes.filter(g=>g.id!==id);save();invalidate();go('timeline');run()}
       break
     }
     case 'saveChange':{
       const c=cs[+$('#targetChapter').value]
       storeEvent(c,{id:selectedEvent?.id,name:$('#evName').value,key:$('#evKey').value,value:$('#evValue').value,note:$('#evNote').value,para:+$('#evPara').value,kind:$('#factKind').value})
       if(selectedEvent&&selectedEvent.c!==c)selectedEvent.c.changes=selectedEvent.c.changes.filter(f=>f.id!==selectedEvent.id)
-      save();invalidate();go(view,chapter);notify('已加入时间线，原文保持不变');break
+      save();invalidate();go(view,chapter);if(view!=='editor')run();notify('已加入时间线，原文保持不变');break
     }
     case 'models':await modelDialog();break
     case 'modelScan':await scanModels();break
@@ -190,13 +190,13 @@ async function extraAction(a,v,x){
       if(!Files.canReview||modelPreference()==='off'){await modelDialog();break}
       if(modelBusy)throw Error('正在复核另一处，请稍候。')
       const report=analysis,area=$('#results'),pos=area.scrollTop
-      const redraw=()=>{if(view==='editor'&&report===analysis){showReport();area.scrollTop=pos}}
+      const redraw=()=>{if(report===analysis){showReport();area.scrollTop=pos}}
       modelBusy=x.busy=true;redraw()
       try{
         const rows=L.paragraphs(active())
         const remote=a==='sendReview'?activeAPI():null
         const name=remote?remote.name:await selectModelName(modelPreference())
-        if(report!==analysis||view!=='editor')return
+        if(report!==analysis)return
         x.ai=await reviewOne(x,rows,name,remote)
       }catch(err){x.ai={cloud:a==='sendReview',verdict:'未完成',reason:err.message||String(err)}}
       finally{modelBusy=x.busy=false;redraw()}
@@ -236,6 +236,7 @@ async function extraAction(a,v,x){
       if(p.type==='draft'){
         if(b.draft.body.trim())b.previousDraft=b.draft
         b.draft={...blankDraft(),title:p.title||'',body:L.clean(p.text),date:p.date||''}
+        if(chapter==='draft'){invalidate();sidebar();editor()}
       }else if(p.type==='event'){
         storeEvent(cs.find(g=>g.id===chapterId),{name:p.name,key:p.key,value:p.value,kind:p.kind,para:p.para,note:p.note})
       }else{

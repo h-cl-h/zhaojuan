@@ -33,7 +33,8 @@ async function chatWith(endpoint,action,text){
   if(!models.length)throw Error(noModels)
   const req=validateRequest(text)
   if(!models.some(m=>m.name===req.model))throw Error('所选模型已不在本机，请在「模型设置」中重新选择。')
-  const safe={model:req.model,stream:false,keep_alive:0,options:{temperature:0,num_ctx:4096,num_predict:450},
+  const options=req.format?{temperature:0,num_ctx:4096,num_predict:450}:{temperature:0.72,num_ctx:8192,num_predict:1100}
+  const safe={model:req.model,stream:false,keep_alive:0,options,
     messages:req.messages.map((m,i)=>({role:i?'user':'system',content:m.content})),format:req.format}
   const reply=await fetch(endpoint+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(safe),signal:AbortSignal.timeout(180000),redirect:'error'})
   if(!reply.ok)throw Error('模型未完成复核，请检查可用内存，或更换支持结构化输出的对话模型。')

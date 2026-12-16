@@ -35,6 +35,7 @@ const blankDraft=()=>({id:'draft',title:'',body:'',ignored:[]})
 const project=(name,demo=false)=>({id:L.uid(),name,demo,chapters:[],cards:[],draft:blankDraft(),pins:[],plan:'',limit:2000})
 function demoBook(){
   const b=project('潮汐来信',true)
+  b.notes='船票背面缺的最后一个字，和守塔人有关。\n\n这一章先别拆信，让脚步声打断他们。'
   const chapters=[
     ['第一章　海风转向','九月的第一个清晨，白塔镇的雾一直漫到校门口。\n沈知夏今年十六岁，第一次穿上临海中学的校服。\n沈知夏坐在第三排靠窗。推开那扇绿色的木窗，就能看见海岬上的白塔。\n她从书包里掏出一张褪色的船票，悄悄夹进了新课本。'],
     ['第二章　旧邮局','白塔镇只有一家邮局，木门上挂着歪斜的铜铃。\n林屿的父亲是一名船长，常年跑远洋。每到一个陌生的港口，他都会给儿子寄一张明信片。\n林屿把最后一张明信片翻过来，邮戳上印着三年前的日期。'],
@@ -96,12 +97,12 @@ function modal(title,body,footer='',focus=''){
 }
 const closeModal=()=>{const d=$('#dialog');d.close();d.replaceChildren()}
 const submit=(act,text,v='')=>btn('close','取消','','ghost')+btn(act,text,'','primary',v)
-const header=(title,hint,buttons='')=>{$('#heading').textContent=title;$('#subtitle').textContent=hint;$('#actions').innerHTML=buttons}
+const header=(...args)=>Desk.header(...args)
 function sidebar(){
   const scroll=$('.chapters')?.scrollTop||0
-  $('#side').innerHTML=`<div class="brand">${logo}<div><b>照卷</b><small>小说上下文助手</small></div></div>
+  $('#side').innerHTML=`<div class="brand">${logo}<div><b>照卷</b><small>小说写作助手</small></div></div>
   <button class="project" data-act="projects">${icon('book',18)}<span class="clip grow">${esc(b.name)}</span>${b.demo?'<span class="badge">示例</span>':''}${icon('down',15)}</button>
-  <nav>${[['editor','核对新稿','check'],['review','全书核对','files'],['cards','设定集','cards'],['timeline','时间线','time'],['search','检索前文','search'],['pack','续写资料','pack'],['ai','AI 协作','magic']].map(([id,title,i])=>btn('view',title,i,'nav '+(view===id&&(id!=='editor'||chapter==='draft')?'active':''),id,'',18)).join('')}${Files.hosted?`<a class="nav downloadNav" href="/downloads" target="_blank" rel="noopener">${icon('download',18)}插件与下载${icon('go',13)}</a>`:''}</nav>
+  <nav>${[['editor','正文写作','edit'],['compose','AI 写作','magic'],['review','全书核对','files'],['cards','设定集','cards'],['timeline','时间线','time'],['search','检索前文','search'],['pack','续写资料','pack'],['ai','协作与提案','inbox']].map(([id,title,i])=>btn('view',title,i,'nav '+(view===id&&(id!=='editor'||chapter==='draft')?'active':''),id,'',18)).join('')}${Files.hosted?`<a class="nav downloadNav" href="/downloads" target="_blank" rel="noopener">${icon('download',18)}插件与下载${icon('go',13)}</a>`:''}</nav>
   <div class="between dir"><span>前文章节 · ${b.chapters.length}</span>${btn('import','导入','upload','link','','导入前文',14)}</div>
   <div class="chapters">${b.chapters.map(c=>btn('chapter','<span class="clip">'+esc(c.title||'未命名章节')+'</span>','file','chapter '+(view==='editor'&&chapter===c.id?'active':''),c.id,c.title,15)).join('')||'<p class="muted">导入已有章节，或将核对好的新稿收录到这里。</p>'}</div>
   <div class="bottom">${btn('new','新建作品','plus')}<div class="row">${btn('backup','备份','backup','ghost')}${btn('help','帮助','help','ghost')}</div><div class="row local" id="local"></div></div>`
@@ -109,33 +110,38 @@ function sidebar(){
   status()
 }
 function go(next='editor',cid='draft'){
-  document.body.classList.remove('show');closeModal()
-  view=next;chapter=cid;reportTab='issues';undoInfo=null;analysis=null;idx=null
-  sidebar()
-  if(view==='editor')editor()
-  if(view==='review')reviewPage()
-  if(view==='cards')cards()
-  if(view==='search')searchPage()
-  if(view==='pack')packPage()
-  if(view==='timeline')timelinePage()
-  if(view==='ai')aiPage()
+  Desk.closeDrawer();closeModal()
+  Desk.changeBook()
+  view=next
+  if(view==='editor'){
+    chapter=cid
+    if((library.resume?.book!==b.id||library.resume?.chapter!==chapter)&&(library.resume||chapter!=='draft')){
+      library.resume={book:b.id,chapter};save()
+    }
+    idx=null;analysis=null;reportTab='issues';undoInfo=null
+    sidebar();editor();Desk.editPage()
+  }else{
+    const render={review:reviewPage,cards,search:searchPage,pack:packPage,timeline:timelinePage,ai:aiPage}
+    render[view]()
+  }
 }
 function editor(){
-  const c=active(),draft=chapter==='draft',n=chaptersBefore().length
-  header(draft?'上下文核对':'章节核对','对照此前 '+n+' 章与 '+b.cards.length+' 条已确认设定',btn('models','模型设置','magic','secondary mobileHide')+btn('check','开始核对 <kbd>⌘ ↵</kbd>','check','primary','','核对当前正文（⌘ / Ctrl + 回车）',18))
-  $('#work').innerHTML=`<div class="panel editor">
-    <div class="titlebar"><div class="row grow"><span class="pill">${draft?'草稿':'前文'}</span><input id="title" maxlength="160" placeholder="输入章节标题" aria-label="章节标题"></div>
-    <div class="tools">${btn('sceneDate',esc(c.date||'故事日期'),'time','ghost storyDate','','设置本章故事日期',14)}<button id="font"  class="icon" data-act="font" title="调整正文字号" aria-label="调整正文字号">Aa</button>${draft?ib('readDraft','upload','从文件载入新稿'):ib('chapterEdit','more','管理本章')}</div></div>
-    <div class="editorArea"><div id="mirror" aria-hidden="true"></div><textarea id="draft" aria-label="小说正文" spellcheck="false" placeholder="在这里粘贴 AI 生成的新稿，或直接开始写作。&#10;&#10;先从左侧导入前文，或在设定集添加人物信息。&#10;写好后点「开始核对」，查看与前文不同的细节。"></textarea></div>
+  const c=active(),draft=chapter==='draft'
+  $('#subtitle').textContent='前文 '+chaptersBefore().length+' 章 · '+b.cards.length+' 条已确认设定'
+  $('#actions').innerHTML=btn('restoreDesk','<span>恢复默认窗口</span>','reset','ghost','','恢复默认窗口')+btn('models','模型设置','sliders','secondary mobileHide')+btn('showWin','AI 写作','magic','secondary','compose')+btn('check','开始核对 <kbd>⌘ ↵</kbd>','check','primary','','核对当前正文（⌘ / Ctrl + 回车）',18)
+  Desk.box('editor').querySelector('.winExtra').innerHTML=`<div class="row grow"><span class="pill">${draft?'草稿':'前文'}</span><input id="title" maxlength="160" placeholder="输入章节标题" aria-label="章节标题"></div>
+    <div class="tools">${btn('sceneDate',esc(c.date||'故事日期'),'time','ghost storyDate','','设置本章故事日期',14)}<button id="font" class="icon" data-act="font" title="调整正文字号" aria-label="调整正文字号">Aa</button>${draft?ib('readDraft','upload','从文件载入新稿'):ib('chapterEdit','more','管理本章')}</div>`
+  Desk.content('editor').innerHTML=`<div class="editorArea"><div id="mirror" aria-hidden="true"></div><textarea id="draft" aria-label="小说正文" spellcheck="false" placeholder="在这里开始写作，或粘贴已有的文稿。"></textarea></div>
     <div class="foot"><div class="meta"><span id="count"></span><span class="dot">·</span><span id="saveState" class="meta"></span></div>
-    ${draft?btn('archive','收录为前文','archive','link'):btn('view','返回新稿','edit','link','editor')}</div></div>
-    <div class="panel"><div id="tabs" class="tabs"></div><div id="results" class="scroller"></div></div>`
+      <div class="row">${ib('showWin','note','灵感便签','notes')}${draft?btn('archive','收录为前文','archive','link'):btn('toDraft','返回草稿','edit','link')}</div></div>`
+  Desk.box('report').querySelector('.winExtra').innerHTML='<div id="tabs" class="tabs"></div>'
+  Desk.content('report').innerHTML='<div id="results" class="scroller"></div>'
   $('#title').value=c.title
   $('#draft').value=c.body
-  $('#title').oninput=e=>{c.title=e.target.value;if(!draft){allIndex=null;sidebar()}save()}
+  $('#title').oninput=e=>{c.title=e.target.value;if(!draft)allIndex=null;sidebar();save()}
   $('#draft').onscroll=sync
   $('#draft').oninput=()=>{undoInfo=null;edited()}
-  wordcount();status()
+  Cowrite.mount();wordcount();status()
   if(c.body.trim())run()
   else showReport()
 }
@@ -145,7 +151,7 @@ function edited(){
   c.body=$('#draft').value
   if(chapter!=='draft')allIndex=null
   if(analysis){analysis=null;reportTab='issues';showReport()}
-  wordcount();save()
+  wordcount();Cowrite.contextLabel();save()
 }
 function sync(){if($('#mirror'))$('#mirror').scrollTop=$('#draft').scrollTop}
 function run(){
@@ -206,6 +212,7 @@ function showReport(){
   r.scrollTop=0
 }
 function locate(f){
+  Desk.raise('editor')
   const el=$('#draft'),full=el.value
   el.focus()
   el.setSelectionRange(f.start,f.end)
@@ -242,7 +249,7 @@ function reviewPage(){
   const list=all().reviews.filter(x=>!ignored.get(x.cid).has(x.id))
   const affected=new Set(list.map(x=>x.cid))
   header('全书核对','已对照 '+b.chapters.length+' 章前文与 '+b.cards.length+' 条设定',btn('import','导入前文','upload','primary'))
-  $('#work').innerHTML=`<div class="panel"><div class="row bar"><strong>待核对 ${list.length} 处 · 涉及 ${affected.size} 章</strong>${searchbox('reviewQuery','筛选章名、人物或属性')}</div>
+  Desk.content('review').innerHTML=`<div class="panel"><div class="row bar"><strong>待核对 ${list.length} 处 · 涉及 ${affected.size} 章</strong>${searchbox('reviewQuery','筛选章名、人物或属性')}</div>
     <div class="scroller wide stack"><div class="subtle">按章节顺序核对，排除故事日期较晚的记录。已确认变化从指定段落生效。这里不含新稿。点击「去核对」可在章节中处理。</div>
     <div id="reviewList" class="stack"></div></div></div>`
   const draw=()=>{
@@ -250,7 +257,7 @@ function reviewPage(){
     const found=list.filter(x=>[x.title,x.now.name,x.now.key,x.now.value,x.old.value].join(' ').toLowerCase().includes(q))
     $('#reviewList').innerHTML=found.slice(0,200).map(x=>{
       const source=x.old.event?'已确认变化 · '+x.old.row.title:x.old.row?x.old.row.title+' · 第'+x.old.row.no+'段':'已确认设定'
-      return `<article class="issue"><div class="between"><h3 class="row">${icon('alert',16)}${esc(x.now.name)} · ${esc(x.now.key)}</h3>
+      return `<article class="bookIssue"><div class="between"><h3 class="row">${icon('alert',16)}${esc(x.now.name)} · ${esc(x.now.key)}</h3>
         ${btn('reviewOpen','去核对','arrow','link',x.cid+','+x.id)}</div>
         ${x.hint?'<span class="muted">'+esc(x.hint.text)+'</span>':''}<div class="row wrap reviewDetail"><span>${esc(x.title)} · 第${x.row.no}段</span><b class="newval">${esc(x.now.value)}</b>
         <span class="dot">／</span><span>${esc(source)}</span><b class="oldval">${esc(x.old.value)}</b></div></article>`
@@ -264,7 +271,7 @@ function reviewPage(){
 let visibleCards=[],pinnedRows=[]
 function cards(){
   header('设定集','确认人物、家庭关系、物品与故事规则',btn('newCard','添加设定','plus','primary'))
-  $('#work').innerHTML=`<div class="panel"><div class="row bar"><div class="tabs" id="cardTabs"></div>${searchbox('filter','查找人物、别名或内容')}</div><div class="scroller wide stack"><div id="cardTip" class="subtle"></div><div id="factGrid"></div></div></div>`
+  Desk.content('cards').innerHTML=`<div class="panel"><div class="row bar"><div class="tabs" id="cardTabs"></div>${searchbox('filter','查找人物、别名或内容')}</div><div class="scroller wide stack"><div id="cardTip" class="subtle"></div><div id="factGrid"></div></div></div>`
   $('#filter').oninput=showCards
   showCards()
 }
@@ -310,32 +317,32 @@ function saveCard(id){
   else b.cards.push(f)
   for(const g of b.cards)if(g.name===name)g.aliases=aliases
   invalidate();save();closeModal()
-  if(view==='cards'){cardMode='manual';cards()}else go(view,chapter)
+  if(view==='cards'){cardMode='manual';cards();run()}else go(view,chapter)
   notify('已保存设定')
 }
 function searchPage(){
   header('检索前文','按原文查找，点击出处可查看上下文',btn('view','续写资料','pack','secondary','pack'))
-  $('#work').innerHTML=`<div class="panel"><div class="row bar">${searchbox('query','输入人名、地点或原句，空格分隔多个关键词',query)}<select id="scope" aria-label="检索章节"><option value="">全部章节</option>${b.chapters.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.title.slice(0,22))+'</option>').join('')}</select></div><div class="scroller wide"><div class="between"><span class="muted" id="total"></span><span class="muted">点图钉加入续写资料</span></div><div class="stack" style="margin-top:15px" id="hits"></div></div></div>`
+  Desk.content('search').innerHTML=`<div class="panel"><div class="row bar">${searchbox('query','输入人名、地点或原句，空格分隔多个关键词',query)}<select id="scope" aria-label="检索章节"><option value="">全部章节</option>${b.chapters.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.title.slice(0,22))+'</option>').join('')}</select></div><div class="scroller wide"><div class="between"><span class="muted" id="total"></span><span class="muted">点图钉加入续写资料</span></div><div class="stack" style="margin-top:15px" id="hits"></div></div></div>`
   $('#query').oninput=()=>{query=$('#query').value;doSearch()}
   $('#scope').onchange=doSearch
   $('#query').focus();doSearch()
 }
-let pageSize=50
+let pageSize=50,searchRefs=[]
 function doSearch(){
   const scope=$('#scope').value
-  references=L.search(query,all()).filter(p=>!scope||p.cid===scope)
+  searchRefs=L.search(query,all()).filter(p=>!scope||p.cid===scope)
   pageSize=50
-  $('#total').textContent='共找到 '+format(references.length)+' 个段落'
+  $('#total').textContent='共找到 '+format(searchRefs.length)+' 个段落'
   drawHits()
 }
 function drawHits(){
-  $('#hits').innerHTML=references.slice(0,pageSize).map(quote).join('')+(references.length>pageSize?btn('moreResults','继续加载','down','link'):'')||
+  $('#hits').innerHTML=searchRefs.slice(0,pageSize).map(quote).join('')+(searchRefs.length>pageSize?btn('moreResults','继续加载','down','link'):'')||
   empty('search',b.chapters.length?'没有匹配的段落':'先导入前文','可检索已收录的章节正文。',b.chapters.length?'':btn('import','导入前文','upload'))
 }
 function packPage(){
   header('续写资料','整理一份能直接发给 AI 的背景资料',btn('copy','复制资料','copy','primary'))
   pinnedRows=all().rows.filter(r=>b.pins.includes(L.rowID(r)))
-  $('#work').innerHTML=`<div class="panel packOptions"><div class="titlebar"><h2>选取内容</h2></div><div class="scroller stack wide">
+  Desk.content('pack').innerHTML=`<div class="panel packOptions"><div class="titlebar"><h2>选取内容</h2></div><div class="scroller stack wide">
     <label class="form">本次写作要求或关键词<textarea id="plan" rows="4" placeholder="例如　沈知夏回到旧邮局，揭开船票的秘密。保持第三人称。">${esc(b.plan)}</textarea></label>
     <label class="form">字数上限<input id="limit" type="number" min="300" max="50000" step="100" value="${b.limit}"><small>300 至 50,000 个字符，包含标点和换行。与模型的 token 数不同。</small></label>
     <label class="check"><input type="checkbox" id="useDraft" ${b.draft.body.trim()?'checked':''}>把当前新稿作为上文结尾</label>
@@ -347,14 +354,14 @@ function packPage(){
   let pending
   for(const id of ['#plan','#limit','#useDraft'])$(id).oninput=()=>{
     b.plan=$('#plan').value;b.limit=Math.min(50000,Math.max(300,Math.floor(+$('#limit').value||300)))
-    save();clearTimeout(pending);pending=setTimeout(()=>{if(view==='pack')preview()},220)
+    save();clearTimeout(pending);pending=setTimeout(()=>{if($('#packText'))preview()},220)
   }
   $('#limit').onchange=()=>{$('#limit').value=b.limit}
   preview()
 }
 function preview(){
   const use=$('#useDraft').checked
-  const db=use&&b.draft.date&&b.draft.body.trim()?(idx ||= L.build(b.chapters,b.cards,b.draft.date)):all()
+  const db=use&&b.draft.date&&b.draft.body.trim()?L.build(b.chapters,b.cards,b.draft.date):all()
   const info=NovelTools.context(b,{plan:b.plan,limit:b.limit,includeDraft:use},db)
   $('#packText').textContent=info.text
   $('#packCount').textContent=format(info.used)+' / '+format(b.limit)+' 字符'
@@ -406,7 +413,7 @@ function use(book){
   b=book;library.active=b.id;save();query='';cardMode='manual';invalidate();go()
 }
 function backup(){
-  modal('备份与恢复','<p>当前作品《'+esc(b.name)+'》有 '+b.chapters.length+' 章前文、'+b.cards.length+' 条已确认设定。JSON 备份还保留新稿、忽略记录和续写选项。</p>'+
+  modal('备份与恢复','<p>当前作品《'+esc(b.name)+'》有 '+b.chapters.length+' 章前文、'+b.cards.length+' 条已确认设定。JSON 备份还保留新稿、忽略记录、便签、写作对话和未发送的要求。</p>'+
     btn('exportBook','导出当前作品备份（JSON）','download')+btn('manuscript','导出前文与新稿（TXT）','file')+'<div class="sep"></div>'+btn('restore','从 JSON 备份导入为新作品','backup')+
     '<small>备份为明文，请保存在安全的位置。'+(Files.desktop?'数据保存在本机的用户数据目录中。跨电脑迁移请导出 JSON，再在另一台电脑上恢复。':'清除浏览器数据、更换浏览器或文件位置，可能导致无法读取先前存档。建议定期备份。')+'</small>')
 }
@@ -435,20 +442,24 @@ function restoreBook(raw){
     book.pins=v.pins
   }
   if(v.previousDraft)book.previousDraft={...unpack(v.previousDraft),id:'draft'}
+  book.notes=str(v.notes)?v.notes:''
+  Cowrite.restore(book,v)
   book.plan=str(v.plan)?v.plan:''
   book.limit=Number.isInteger(v.limit)&&v.limit>=300&&v.limit<=50000?v.limit:2000
   library.books.push(book);use(book);notify('已恢复为独立作品')
 }
 function help(){
   const website=Files.mac?btn('openWebsite',esc(SITE_URL),'go','websiteLink'):`<a class="websiteLink" target="_blank" rel="noopener noreferrer" href="${SITE_URL}">${esc(SITE_URL)}${icon('go',14)}</a>`
-  modal('使用照卷',`<section class="localModel helpSite"><div class="between"><h3>照卷开源项目</h3>${btn('copyWebsite','复制网址','copy','link')}</div>
+  modal('使用照卷 3.0',`<section class="localModel helpSite"><div class="between"><h3>照卷开源项目</h3>${btn('copyWebsite','复制网址','copy','link')}</div>
   ${website}
-  <small>在项目仓库查看使用说明，下载源码和插件。浏览器与桌面书库分开保存，可通过 JSON 备份迁移作品。</small>
+  <small>在项目仓库查看使用说明，下载最新版安装包与插件。浏览器与桌面书库分开保存，可通过 JSON 备份迁移作品。</small>
   ${Files.hosted?'<a class="webBtn" href="/downloads" target="_blank" rel="noopener">插件与下载</a>':''}</section>
-  <h3>第一次使用</h3><p>点击「新建作品」，再从左侧导入已有章节。手稿较长时，建议先整理成独立的章节标题，例如“第三章 海边”。单击章名可以编辑、调整顺序，核对时只对照排在它前面的章节。</p>
+  <h3>写作窗口</h3><p>拖动窗口标题栏可以自由摆放，拉动边缘或角落调整大小。双击标题栏放大或还原，拖动两栏之间的缝隙可同时调节宽度，按住 Option 或 Alt 拖动标题栏可暂时关闭吸附。点左上角按钮可收起或展开侧边栏。点顶部「恢复默认窗口」即可关闭浮窗并恢复默认布局，当前章节、便签和 AI 写作内容都会保留。Mac 版也可从「窗口」菜单操作。</p>
+  <h3>AI 写作</h3><p>在「模型设置」选好本机 Ollama 或保存的 API，点击左侧「AI 写作」，就能在右栏续写、构思或提问。润色前请选中正文。点向上箭头预览并确认发送，选用满意的回复后才会写入正文。点「返回核对」可继续查前文。便签和写作对话随作品保存及备份。</p>
+  <h3>第一次使用</h3><p>在目录底部点击「新建作品」，再从左侧导入已有章节。手稿较长时，建议先整理成独立的章节标题，例如“第三章 海边”。单击章名可以编辑、调整顺序，核对时只对照排在它前面的章节。</p>
   <h3>哪些信息可以自动核对？</h3><p>规则适合主语明确的描述，例如“林屿身高一米七”“沈知夏的父亲是医生”“知夏坐在第三排靠窗”。在设定集给人物登记别名，能减少漏报。优先采用生效的时间线变化，其次参考已确认设定和前文。</p>
   <h3>遇到变化怎么办？</h3><p>点击出处查看相邻段落。「定位」会选中原句中的值，「采用前文」只替换该处文字。换座、转职等点「记为变化」，指定生效的章节和段落。临时变化只在当章生效。回忆、角色说谎等可忽略单次差异。未提示不代表情节一致。</p>
-  <h3>给 AI 续写</h3><p>到「检索前文」搜索原文，把关键段落用图钉加入资料。打开「续写资料」，写下下一幕要求并选取字符上限，预览后再复制给你使用的 AI。在「AI 协作 → 模型设置」里选择本机 Ollama、DeepSeek 或兼容接口。开始核对只用离线规则。使用 API 复核前可预览待发送的原文。开启 AI 协作后，ChatGPT 可按需取得授权作品的资料。</p>
+  <h3>手动协作与插件</h3><p>到「检索前文」搜索原文，把关键段落用图钉加入资料。打开「续写资料」，写下下一幕要求并选取字符上限，预览后再复制给你使用的 AI。在顶部「模型设置」里选择本机 Ollama、DeepSeek 或兼容接口。开始核对只用离线规则。使用 API 复核前可预览待发送的原文。在「协作与提案」中授权后，ChatGPT 可按需取得授权作品的资料。</p>
   <h3>保存与备份</h3><p>文字会保存到本机。建议每次大修前导出 JSON 备份，恢复时会创建一部独立作品。</p>`,btn('close','知道了','','primary'))
 }
 function chapterDialog(){
@@ -481,13 +492,29 @@ async function action(a,v){
   const c=active(),x=analysis?.conflicts.find(x=>x.id===v)
   const target=library.books.find(g=>g.id===v)
   switch(a){
-    case 'menu':document.body.classList.toggle('show');break
+    case 'menu':Desk.toggleSide();break
     case 'close':closeModal();break
-    case 'view':go(v);break
+    case 'restoreDesk':Desk.reset();break
+    case 'showReport':Desk.raise('report');break
+    case 'showWin':if(v==='compose')Desk.editPage(v);else Desk.raise(v);break
+    case 'closeWin':Desk.hide(v);break
+    case 'maxWin':Desk.maximize(v);break
+    case 'view':{
+      closeModal()
+      if(v==='editor'){
+        Desk.raise('report')
+        if(chapter!=='draft')go()
+        else Desk.editPage()
+      }else if(v==='compose')Desk.editPage(v)
+      else go(v)
+      break
+    }
+    case 'toDraft':go();break
     case 'chapter':go('editor',v);break
     case 'reviewOpen':{
       const [id,key]=v.split(',')
       go('editor',id)
+      Desk.raise('report')
       const match=analysis?.conflicts.find(x=>x.id===key)
       if(match){
         locate(match.now)
@@ -495,7 +522,7 @@ async function action(a,v){
       }
       break
     }
-    case 'check':run();break
+    case 'check':Desk.editPage('report');run();break
     case 'tab':reportTab=v;showReport();break
     case 'font':font=font===21?15:font+2;document.documentElement.style.setProperty('--fs',font+'px');sync();break
     case 'source':if(x.old.event)showChange(x.old);else if(x.old.row)showPassage(x.old.row,[x.old.value]);else cardForm(x.old);break
@@ -512,7 +539,7 @@ async function action(a,v){
       const last=undoInfo;undoInfo=null;$('#draft').value=last.body;edited();run();locate(last);break
     }
     case 'pin':{
-      const key=L.rowID(references[+v])
+      const key=L.rowID((view==='search'?searchRefs:references)[+v])
       b.pins=b.pins.includes(key)?b.pins.filter(k=>k!==key):[...b.pins,key]
       save()
       const area=view==='search'?$('#hits').parentElement:$('#results'),top=area.scrollTop
@@ -523,7 +550,7 @@ async function action(a,v){
       b.pins=b.pins.filter(k=>k!==L.rowID(pinnedRows[+v]));save()
       const checked=$('#useDraft').checked;packPage();$('#useDraft').checked=checked;preview();break
     }
-    case 'passage':showPassage(references[+v],references[+v].hits);break
+    case 'passage':{const item=(view==='search'?searchRefs:references)[+v];showPassage(item,item.hits);break}
     case 'jump':{
       const [cid,start,len]=v.split(',');go('editor',cid);locate({start:+start,end:+start+ +len});break
     }
@@ -549,7 +576,7 @@ async function action(a,v){
     case 'commit':{
       const title=$('#archiveTitle').value.trim()
       if(!title)throw Error('请填写章节标题。')
-      b.chapters.push({...c,id:L.uid(),title});b.draft=blankDraft();invalidate();save();go();notify('已收录，可在左侧打开本章');break
+      c.id=L.uid();c.title=title;b.chapters.push(c);b.draft=blankDraft();invalidate();save();go();notify('已收录，可在目录打开本章');break
     }
     case 'chapterEdit':chapterDialog();break
     case 'move':{
@@ -567,10 +594,10 @@ async function action(a,v){
       const f=visibleCards[+v]
       modal('删除设定？','<p>将移除「'+esc(f.name)+' · '+esc(f.key)+'」。前文原句会保留。</p>',submit('deleteCard','确认删除',f.id));break
     }
-    case 'deleteCard':b.cards=b.cards.filter(g=>g.id!==v);save();invalidate();closeModal();cards();break
+    case 'deleteCard':b.cards=b.cards.filter(g=>g.id!==v);save();invalidate();closeModal();cards();run();break
     case 'copy':await Files.copy(preview());notify('已复制，可粘贴到 AI 对话中');break
     case 'exportPack':await Files.exportFile(b.name+'-续写资料.txt',preview());break
-    case 'new':modal('新建作品',input('projectName','作品名','输入小说名称','',70)+'<p>每部作品有各自的章节、设定和新稿。创建后可从左侧导入前文。</p>',submit('create','创建作品'),'#projectName');break
+    case 'new':modal('新建作品',input('projectName','作品名','输入小说名称','',70)+'<p>每部作品有各自的章节、设定和新稿。创建后可从目录导入前文。</p>',submit('create','创建作品'),'#projectName');break
     case 'create':case 'setName':{
       const name=$('#projectName').value.trim()
       if(!name)throw Error('请填写作品名。')
@@ -590,14 +617,14 @@ async function action(a,v){
     case 'help':help();break
     case 'openWebsite':if(Files.mac)await Files.bridge('openWebsite');break
     case 'copyWebsite':await Files.copy(SITE_URL);$('#dialog [data-act="copyWebsite"]').textContent='已复制';break
-    default: await extraAction(a,v,x)
+    default: if(a.startsWith('co_')||a==='notePrompt')await Cowrite.action(a,v);else await extraAction(a,v,x)
   }
 }
 document.addEventListener('click',e=>{
   const control=e.target.closest('[data-act]')
   if(!control)return
   const {act,v}=control.dataset
-  if(act!=='menu')document.body.classList.remove('show')
+  if(act!=='menu')Desk.closeDrawer()
   action(act,v).catch(showError)
 })
 $('#restore').onchange=async e=>{
@@ -605,7 +632,7 @@ $('#restore').onchange=async e=>{
   if(file)try{restoreBook(await file.text())}catch(error){showError(error)}
 }
 $('#dialog').addEventListener('cancel',e=>{if(settingsWrite)e.preventDefault();else $('#dialog').replaceChildren()})
-$('#menu').innerHTML=icon('menu',20)
+
 document.addEventListener('keydown',e=>{
   if(e.isComposing)return
   if($('#dialog').open){
@@ -615,8 +642,7 @@ document.addEventListener('keydown',e=>{
     }
     return
   }
-  if(e.key==='Escape')document.body.classList.remove('show')
-  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&view==='editor'){e.preventDefault();run()}
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&e.target.id==='draft'){e.preventDefault();Desk.raise('report');run()}
 })
 window.addEventListener('dragover',e=>e.preventDefault())
 window.addEventListener('drop',e=>e.preventDefault())
@@ -626,7 +652,8 @@ async function init(){
     if(!library){const demo=demoBook();library={version:1,active:demo.id,books:[demo]};save()}
     if(library.version!==1||!Array.isArray(library.books)||!library.books.length)throw Error('存档格式无法识别。')
     b=library.books.find(g=>g.id===library.active)||library.books[0]
-    go()
+    const last=library.resume
+    go('editor',last?.book===b.id&&b.chapters.some(c=>c.id===last.chapter)?last.chapter:'draft')
   }catch(e){
     locked=true;clearTimeout(timer)
     $('#app').innerHTML=empty('alert','无法读取本机存档','已暂停写入以保护已有数据。请检查存储权限后重新打开。<br>'+esc(e.message||e))

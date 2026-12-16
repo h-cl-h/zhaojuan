@@ -18,8 +18,8 @@ function modelLabel(name){
 function modelCard(){
   const hint=!Files.canReview?'要使用模型，请从本机启动程序打开。':
     isCloud()?activeAPI()?'已在本机保存，API 复核前可以预览原文。':'请在模型设置中补充并保存 API Key。':
-    modelPreference()==='off'?'已停用模型复核，已有 API 配置仍保留。':'点「本地复核」才调用本机 Ollama。'
-  return `<section class="localModel"><div class="between"><h3 class="row">${icon('magic')} 复核模型</h3>${btn('models','模型设置','','secondary')}</div>
+    modelPreference()==='off'?'已停用模型复核，已有 API 配置仍保留。':'写作、复核和测试时按需调用本机 Ollama。'
+  return `<section class="localModel"><div class="between"><h3 class="row">${icon('magic')} 写作和复核模型</h3>${btn('models','模型设置','','secondary')}</div>
     <div class="modelName">${esc(Files.canReview?modelLabel(modelPreference()):'仅离线规则')}</div>
     <small>「开始核对」始终使用离线规则。${hint}</small></section>`
 }
@@ -125,7 +125,7 @@ function modelDialog(){
     <div class="stack" id="modelFields"></div>
     <div class="stack localModel" id="testBlock"><div class="between"><b>用虚构片段试运行</b>${btn('modelTest','测试模型','magic','secondary')}</div>
     <small id="testHint"></small><div id="testStatus" role="status" hidden></div></div>
-    <small>「开始核对」始终使用离线规则，不消耗 API 额度。</small>`,submit('modelSave','保存设置'))
+    <small>「开始核对」使用离线规则，不消耗 API 额度。AI 写作和复核使用所选模型，云端请求在预览确认后发送。</small>`,submit('modelSave','保存设置'))
   const choice=$('#provider'),picker=$('#apiProfile')
   choice.value=isCloud()?provider():modelPreference()==='off'?'off':'ollama'
   picker.value=activeAPI()?.id||''
@@ -279,9 +279,10 @@ async function commitSettings(changes){
   }
 }
 function settingsDone(message){
+  Cowrite.contextLabel()
   closeModal()
   if(view==='ai')aiPage()
-  else if(view==='editor'&&analysis)showReport()
+  if(analysis)showReport()
   notify(message)
 }
 async function saveModel(){

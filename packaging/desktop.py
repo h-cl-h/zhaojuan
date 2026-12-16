@@ -106,7 +106,7 @@ def linux(tmp, icon, cache):
     (menus / 'zhaojuan.desktop').write_text('''[Desktop Entry]
 Type=Application
 Name=照卷
-Comment=小说上下文助手
+Comment=小说写作助手
 Exec=/opt/zhaojuan/node /opt/zhaojuan/start.cjs
 Icon=zhaojuan
 Terminal=true
@@ -125,8 +125,8 @@ Installed-Size: {size}
 Depends: libc6 (>= 2.28), libstdc++6, libgcc-s1, xdg-utils
 Recommends: libsecret-tools
 Homepage: https://github.com/h-cl-h/zhaojuan
-Description: Chinese novel continuity editor with optional model review
- Local writing assistant for checking continuity across chapters.
+Description: Chinese novel writing assistant
+ Write fiction locally, check continuity and optionally use AI for drafting.
 ''', encoding='utf-8')
     # Debian binary package, ar container with fixed-width fields.
     with (DIST / f'ZhaoJuan-{VERSION}-Linux-amd64.deb').open('wb') as deb:

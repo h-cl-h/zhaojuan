@@ -4,17 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>照卷 · 小说上下文核对</title>
-<style>/*STYLE*/</style>
+<title>照卷 · 小说写作助手</title>
+<style>/*STYLE*/
+/*GLASS*/</style>
 </head>
 <body>
 <div id="app">
-  <aside id="side"></aside>
-  <div id="shade" data-act="menu"></div>
+  <aside id="side" aria-label="导航和章节目录" hidden></aside>
+  <div id="shade" data-act="menu" hidden></div>
   <main>
     <header>
-      <div class="landscape" aria-hidden="true"><!--SCENE--></div>
-      <div class="row"><button id="menu" data-act="menu" class="icon" aria-label="目录"></button><div><h1 id="heading"></h1><div id="subtitle"></div></div></div>
+      <div class="row">
+        <button id="menu" data-act="menu" class="icon" aria-controls="side" aria-label="展开侧边栏" aria-expanded="false"></button>
+        <h1 id="heading"></h1><span id="subtitle"></span>
+      </div>
       <div id="actions" class="row"></div>
     </header>
     <section id="work"></section>
@@ -32,5 +35,7 @@
 <script>/*FILES*/</script>
 <script>/*MODELS*/</script>
 <script>/*EXTRA*/</script>
+<script>/*DESK*/</script>
+<script>/*COWRITE*/</script>
 <script>/*APP*/</script>
 </body></html>

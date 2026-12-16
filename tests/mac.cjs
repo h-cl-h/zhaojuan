@@ -12,14 +12,17 @@ const api=require('node:http').createServer(async(req,res)=>{
   assert.equal(req.headers.authorization,'Bearer fixture-only')
   let data=''
   for await(const part of req)data+=part
-  assert.equal(JSON.parse(data).model,'test-chat')
+  const payload=JSON.parse(data)
+  assert.equal(payload.model,'test-chat')
   assert.ok(!data.includes('fixture-only'))
   apiCalled=true
-  const content=JSON.stringify({verdict:'证据不足',reason:'测试返回',evidence:''})
+  const writing=payload.messages[1].content.includes('写作要求')
+  if(writing)writingCalled=true
+  const content=writing?'钟声从海雾深处传来。':JSON.stringify({verdict:'证据不足',reason:'测试返回',evidence:''})
   res.writeHead(200,{'Content-Type':'application/json'})
   res.end(JSON.stringify({choices:[{message:{content}}]}))
 })
-let apiCalled=false
+let apiCalled=false,writingCalled=false
 function phase(phase){
   return new Promise((resolve,reject)=>{
     const env={...process.env,ZJ_SMOKE_MCP:uuid,ZJ_SMOKE_PORT:String(api.address().port),ZJ_SMOKE_PHASE:phase}
@@ -40,7 +43,7 @@ async function check(){
   assert.equal(result.status,0,result.stderr)
   assert.equal(JSON.parse(JSON.parse(result.stdout).result.content[0].text).pending,true)
   await phase('resume')
-  assert.ok(apiCalled)
+  assert.ok(apiCalled&&writingCalled)
   assert.equal(spawnSync('/usr/bin/security',['find-generic-password','-a',state.apiProfileId,'-s','cn.zhaojuan.LocalNovel.api.test'],{stdio:'ignore'}).status,44)
   console.log('PASS: saved API credential after full app restart, mock request and Keychain deletion')
   const b=JSON.parse(fs.readFileSync(lib)).books[0]
