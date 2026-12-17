@@ -1,6 +1,31 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path')
 const {spawnSync}=require('node:child_process')
 const L=require('../src/core'),T=require('../src/assistant')
+test('上传安装需要三段式插件版本，须与照卷应用一致',()=>{
+  const folder=path.resolve(process.env.ZJ_PLUGIN||'integration/plugins/zhaojuan')
+  const {version}=JSON.parse(fs.readFileSync(path.join(folder,'.codex-plugin/plugin.json'),'utf8'))
+  assert.equal(version,require('../release.cjs')())
+  assert.equal(typeof version,'string')
+  assert.match(version,/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/)
+})
+test('只校验当前版本，拒绝缺段、前导零和应用插件版本不一致',t=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'zj-version-'))
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}))
+  const dir=path.join(root,'integration/plugins/zhaojuan/.codex-plugin')
+  fs.mkdirSync(dir,{recursive:true})
+  fs.mkdirSync(path.join(root,'mac'))
+  const release=(app,plugin)=>{
+    fs.writeFileSync(path.join(root,'mac/Info.plist'),'<key>CFBundleShortVersionString</key><string>'+app+'</string>')
+    fs.writeFileSync(path.join(dir,'plugin.json'),JSON.stringify({version:plugin}))
+    return require('../release.cjs')(root)
+  }
+  for(const v of ['3.01','3.1','3.01.0','3.0.01','3.0.1.0','v3.0.1']){
+    assert.throws(()=>release(v,'3.0.1'),/三段式/)
+    assert.throws(()=>release('3.0.1',v),/三段式/)
+  }
+  assert.throws(()=>release('3.0.1','3.0.2'),/不一致/)
+  assert.equal(release('3.10.2','3.10.2'),'3.10.2')
+})
 const card={id:'card',name:'林雨',key:'座位',value:'第三排靠窗',aliases:['小雨'],kind:'可变'}
 const event=L.eventOf({name:'林雨',key:'座位',value:'第二排靠窗',para:2,note:'老师重新排座位'})
 const book={id:'p',name:'测试',draft:{id:'draft',title:'新稿',body:'林雨坐在第二排靠窗。',ignored:[]},pins:[],cards:[card],chapters:[
@@ -65,7 +90,8 @@ test('插件实机协议，访问开关、只读、搜索、状态、核对和�
       const r=spawnSync(config.command,config.args,{input,env,encoding:'utf8',cwd:path.resolve(plugin,config.cwd)})
       assert.equal(r.status,0,r.stderr)
       const res=r.stdout.trim().split('\n').map(line=>JSON.parse(line).result)
-      assert.equal(res[1].tools.length,8)
+      assert.equal(res[0].serverInfo.version,JSON.parse(fs.readFileSync(path.join(plugin,'.codex-plugin/plugin.json'))).version)
+      assert.deepEqual(res[1].tools.map(t=>t.name),[...T.definitions.map(t=>t.name),'novel_materials','novel_write','novel_record','novel_undo'])
       assert.equal(res.length,rows.length)
       for(const m of res.slice(2,-1))assert.equal(!!m.isError,!share,m.content[0].text)
       assert.equal(!!res.at(-1).isError,share!==2)

@@ -183,5 +183,5 @@ const Cowrite=(()=>{
         $('#draft').value=undo.before;undo=null;undoInfo=null;edited();run();render();Desk.raise('editor');break
     }
   }
-  return {mount,restore,action,contextLabel,render}
+  return {mount,restore,action,contextLabel,render,get busy(){return !!busy}}
 })()

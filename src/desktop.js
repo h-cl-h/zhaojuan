@@ -191,11 +191,19 @@ const Desk=(()=>{
     editPage()
     remember();notify('已恢复默认窗口')
   }
+  let refreshing=false
+  function refreshTools(render){
+    const current=view
+    refreshing=true
+    try{
+      for(const id of tools)if(box(id)){view=id;render[id]()}
+    }finally{view=current;refreshing=false;draw()}
+  }
   function header(title,hint,buttons){
     const el=box(view)||frame(view)
     el.querySelector('h2').textContent=title;el.querySelector('h2').title=hint
     el.querySelector('.winExtra').innerHTML=buttons
-    raise(view)
+    if(!refreshing)raise(view)
   }
   function start(e,id){
     if(e.button!==0)return
@@ -250,6 +258,6 @@ const Desk=(()=>{
     for(const id of tools)if(box(id)&&!layout[id])box(id).remove()
     raise(id)
   }
-  return {changeBook,content,header,draw,raise,hide,reset,toggleSide,closeDrawer,maximize,editPage,box,mobile,
+  return {changeBook,content,header,refreshTools,draw,raise,hide,reset,toggleSide,closeDrawer,maximize,editPage,box,mobile,
     get top(){return top},get zoom(){return zoom}}
 })()

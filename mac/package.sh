@@ -5,7 +5,8 @@ cd -- "$(dirname -- "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/build/integration/plugins/zhaojuan" "$work/disk" dist
-cp -R mac src build-mac.sh build.js "$work/build/"
+cp -R mac src build-mac.sh build.js release.cjs "$work/build/"
+cp -R integration/plugins/zhaojuan/.codex-plugin "$work/build/integration/plugins/zhaojuan/"
 (cd "$work/build" && zsh build-mac.sh --universal)
 app="$work/build/照卷.app"
 cmp 照卷.html "$app/Contents/Resources/index.html"

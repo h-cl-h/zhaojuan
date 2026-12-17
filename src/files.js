@@ -4,9 +4,16 @@ const Files=(()=>{
   const session=window.ZJ_SESSION
   const desktop=Boolean(mac||session)
   const hosted=typeof WebModels!=='undefined'&&!desktop
-  let version
+  let version,baseline
   async function bridge(action,data=''){
-    if(mac)return mac.postMessage({action,data})
+    if(mac){
+      const response=await mac.postMessage({action,data,rev:version||''})
+      if(action==='load'||action==='save'){
+        version=response.rev
+        return response.result
+      }
+      return response
+    }
     if(hosted)return WebModels.request(action,data)
     if(!session)throw Error('请从本机启动程序打开照卷。')
     let response
@@ -28,8 +35,15 @@ const Files=(()=>{
       req.onsuccess=()=>resolve(req.result)
     })
   }
+  // A poll never advances the save token until the caller accepts the new state.
+  async function changes(){
+    const since=version
+    const update=await bridge('changes')
+    if(!update||since!==version)return null
+    return {data:JSON.parse(update.raw),before:()=>JSON.parse(baseline),accept:()=>{version=update.rev;baseline=update.raw}}
+  }
   async function load(){
-    if(desktop)return JSON.parse(await bridge('load'))
+    if(desktop){baseline=await bridge('load');return JSON.parse(baseline)}
     const d=await db()
     return new Promise((ok,no)=>{
       const tx=d.transaction('state'),store=tx.objectStore('state')
@@ -39,7 +53,12 @@ const Files=(()=>{
     })
   }
   async function save(library){
-    if(desktop)return bridge('save',JSON.stringify(library))
+    if(desktop){
+      const raw=JSON.stringify(library)
+      const saved=await bridge('save',raw)
+      baseline=raw
+      return saved
+    }
     const d=await db()
     return new Promise((ok,no)=>{
       const tx=d.transaction('state','readwrite')
@@ -116,5 +135,5 @@ const Files=(()=>{
     if(!text.trim()||text.includes('\0'))throw Error(file.name+' 没有可读的正文。')
     return {title:file.name.replace(/\.[^.]+$/,''),body:text}
   }
-  return {mac:!!mac,desktop,hosted,canReview:desktop||hosted,bridge,load,save,exportFile,copy,read}
+  return {mac:!!mac,desktop,hosted,canReview:desktop||hosted,bridge,load,changes,save,exportFile,copy,read}
 })()

@@ -1,5 +1,6 @@
 import AppKit
 import WebKit
+import CryptoKit
 import UniformTypeIdentifiers
 
 @MainActor
@@ -23,7 +24,18 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
     var testPhase = ProcessInfo.processInfo.environment["ZJ_SMOKE_PHASE"] == "resume" ? 1 : 0
     var latestBackup = Date.distantPast
     var initialFileRead = false
-    var lastRead:Data?
+    var checkedStamp = ""
+    var checkedRev = ""
+    func digest(_ bytes:Data) -> String { Data(SHA256.hash(data:bytes)).base64EncodedString() }
+    func lockWriter() throws -> URL {
+        let fm=FileManager.default, lock=directory.appendingPathComponent(".writer")
+        if let date=(try? fm.attributesOfItem(atPath:lock.path))?[.modificationDate] as? Date,
+           Date().timeIntervalSince(date)>300 {
+            _ = rmdir(lock.path)
+        }
+        try fm.createDirectory(at:lock,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
+        return lock
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu()
@@ -107,21 +119,32 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
             case "load":
                 try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
                 let raw=FileManager.default.fileExists(atPath:store.path) ? try String(contentsOf:store,encoding:.utf8) : "null"
-                lastRead=Data(raw.utf8)
                 initialFileRead = true
-                replyHandler(raw,nil)
+                replyHandler(["result":raw,"rev":digest(Data(raw.utf8))],nil)
+            case "changes":
+                guard initialFileRead,let rev=body["rev"] as? String else {replyHandler(nil,nil);return}
+                let attrs=try FileManager.default.attributesOfItem(atPath:store.path)
+                let stamp=[.systemFileNumber,.size,.modificationDate].map { String(describing:attrs[$0]) }.joined(separator:"/")
+                if checkedRev==rev && stamp==checkedStamp {replyHandler(nil,nil);return}
+                let bytes=try Data(contentsOf:store)
+                checkedRev=digest(bytes)
+                checkedStamp=stamp
+                if rev==checkedRev {replyHandler(nil,nil);return}
+                replyHandler(["raw":String(decoding:bytes,as:UTF8.self),"rev":checkedRev],nil)
             case "save":
                 guard initialFileRead,let text=data, text.hasPrefix("{") else {replyHandler(nil,"存档异常。");return}
+                let lock:URL
+                do {lock=try lockWriter()}catch {replyHandler(nil,"书库正在保存，请稍后重试。");return}
+                defer {_ = rmdir(lock.path)}
                 let live=FileManager.default.fileExists(atPath:store.path) ? try Data(contentsOf:store) : Data("null".utf8)
-                guard live==lastRead else{replyHandler(nil,"书库在另一窗口有修改，请先备份再重新打开。");return}
+                guard body["rev"] as? String==digest(live) else{replyHandler(nil,"书库在另一窗口有修改，请先备份再重新打开。");return}
                 if Date().timeIntervalSince(latestBackup)>600,FileManager.default.fileExists(atPath:store.path) {
                     let old=try Data(contentsOf:store)
                     try old.write(to:directory.appendingPathComponent("previous.json"),options:.atomic)
                     latestBackup=Date()
                 }
                 try Data(text.utf8).write(to:store,options:.atomic)
-                lastRead=Data(text.utf8)
-                replyHandler(true,nil)
+                replyHandler(["result":true,"rev":digest(Data(text.utf8))],nil)
             case "inbox","consume":
                 replyHandler(try handleMail(action,data ?? ""),nil)
             case "keyCreate":
@@ -284,6 +307,18 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
             if(JSON.parse(await native('inbox',b.id)).length)throw Error('Inbox not consumed')
             await action('restorePrevious')
             if(!await window.safeClose())throw Error('Restore failed')
+            go('ai')
+            const share=document.querySelector('#share')
+            share.value='3'
+            await share.onchange({target:share})
+            for(let i=0;i<100&&!b.pluginEdits?.length;i++)await new Promise(r=>setTimeout(r,120))
+            if(!document.querySelector('#draft').value.endsWith('来自本机插件的续写。'))throw Error('Plugin sync failed')
+            if(!document.querySelector('[data-act="undoPlugin"]'))throw Error('Plugin undo missing')
+            await action('undoPlugin')
+            if(!await window.safeClose()||b.pluginEdits.length)throw Error('Plugin undo failed')
+            go('review')
+            await action('reviewAll')
+            if(!document.querySelector('#reviewList .bookIssue'))throw Error('Full review failed')
           }
           go('timeline')
           if(!document.querySelector('.eventLine'))throw Error('Timeline missing')

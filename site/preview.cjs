@@ -6,7 +6,7 @@ const routes=new Map([
   ['/downloads/','downloads/index.html'],['/downloads/index.html','downloads/index.html'],
   ['/favicon.svg','favicon.svg'],['/favicon.ico','favicon.svg']
 ])
-for(const suffix of ['plugin.zip','desktop.zip','offline.html','mac.dmg']){
+for(const suffix of ['plugin.zip','marketplace.zip','desktop.zip','offline.html','mac.dmg']){
   const name='files/zhaojuan-'+suffix
   routes.set('/'+name,name)
 }

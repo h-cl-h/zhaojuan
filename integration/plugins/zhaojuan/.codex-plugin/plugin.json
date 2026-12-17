@@ -1,11 +1,11 @@
 {
-  "name":"zhaojuan","version":"3.0.0","description":"查找小说原文、按故事时间核对人物设定，并向照卷本机版投递待确认的新稿和变化。",
+  "name":"zhaojuan","version":"3.0.1","description":"按作品授权查稿、续写、改稿、核对全书并直接保存到本机照卷。",
   "author":{"name":"照卷"},
   "skills":"./skills/","mcpServers":"./.mcp.json","requires_local_executor":true,
   "interface":{
-    "displayName":"照卷","shortDescription":"查询小说时间线，核对新稿并提交修改提案",
-    "longDescription":"在本机查询照卷中已授权的当前作品，核对章节、检索人物、准备续写并把提案交给作者确认。",
+    "displayName":"照卷","shortDescription":"查阅前文、核对全书，授权后可直接写作和保存",
+    "longDescription":"在当前作品中查询原文和时间线。自主读写模式可以直接续写、改稿、收录章节、更新设定和撤回。也可只读或仅投递提案。",
     "developerName":"照卷","category":"Productivity","capabilities":["Read","Write"],
-    "defaultPrompt":["从照卷查一下这本小说的目录和人物状态。","用照卷核对当前草稿，列出依据和需要确认的变化。","从照卷整理下一章需要的背景资料。"]
+    "defaultPrompt":["从照卷查一下这本小说的目录和人物状态。","用照卷核对当前草稿，列出依据和需要确认的变化。","按照卷中的前文续写当前草稿，核对后直接保存。"]
   }
 }

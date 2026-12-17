@@ -111,7 +111,12 @@ dialog::backdrop{background:#243a2e2a;-webkit-backdrop-filter:blur(5px);backdrop
 #tabs{padding-left:5px;flex:1;min-width:0}
 @container (max-width:380px){#win-report .winHead{padding-left:9px}#tabs{gap:8px;padding-left:0}.tab{font-size:12px}}
 #coStream:has(.turn)+.composer{min-height:99px}
+#win-ai summary{cursor:pointer;color:var(--green);font-weight:500}
+#win-ai details[open] p{margin:12px 0}
+.pluginHistory small{flex-shrink:0}
+.pluginHistory span{overflow-wrap:anywhere}
 @container (max-width:440px){
+  #win-review .winExtra [data-act=import]{display:none}
   .winHead{padding-inline:12px 8px;gap:3px}
   #tabs{padding-left:2px;gap:9px}
   .tab{font-size:12px;gap:4px}

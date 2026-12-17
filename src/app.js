@@ -63,7 +63,7 @@ const showError=e=>{
 function status(){
   const s=failed?'保存失败，请立即备份':dirty?'正在保存':Files.hosted?'已保存到浏览器':'已保存到本机'
   if($('#saveState'))$('#saveState').innerHTML=icon(failed?'alert':dirty?'more':'tick',14)+s
-  if($('#local'))$('#local').innerHTML=icon(failed?'alert':'lock',13)+(failed?s:Files.hosted?(library&&isCloud()?'浏览器存储 · API 按需调用':'书稿仅存此浏览器'):Files.desktop&&b?.share?'插件访问 · '+(b.share===2?'可投递':'只读'):library&&isCloud()?'本机存储 · API 按需调用':'本机存储 · 离线运行')
+  if($('#local'))$('#local').innerHTML=icon(failed?'alert':'lock',13)+(failed?s:Files.hosted?(library&&isCloud()?'浏览器存储 · API 按需调用':'书稿仅存此浏览器'):Files.desktop&&b?.share?'插件访问 · '+(b.share===3?'自主读写':b.share===2?'可投递':'只读'):library&&isCloud()?'本机存储 · API 按需调用':'本机存储 · 离线运行')
 }
 function save(){
   if(locked)return
@@ -71,11 +71,46 @@ function save(){
   clearTimeout(timer)
   timer=setTimeout(flush,300)
 }
+// Only merge an external plugin edit if all locally changed fields are disjoint.
+// A conflicting chapter or another window's unrelated library update keeps the stale-save guard.
+function mergePlugin(update){
+  const base=update.before(),remote=update.data
+  if(!base||!remote||base.active!==remote.active)return false
+  const i=base.books.findIndex(book=>book.id===base.active)
+  const before=base.books[i],after=remote.books[i],local=library.books.find(book=>book.id===base.active)
+  if(!local||before?.share!==3||after?.id!==local.id||before.pluginStamp===after.pluginStamp)return false
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+  base.books[i]=after
+  if(!same(base,remote))return false
+  const fields=Object.keys(after).filter(k=>!same(before[k],after[k]))
+  for(const key of fields){
+    if(!same(before[key],local[key])&&!same(local[key],after[key]))return false
+  }
+  for(const key of fields)local[key]=after[key]
+  update.accept()
+  if(local===b)redrawBook()
+  return true
+}
+async function persistLibrary(){
+  for(let retry=0;;retry++){
+    try{return await Files.save(library)}
+    catch(error){
+      if(!Files.desktop||retry>=3)throw error
+      if(String(error).includes('书库正在保存')){
+        await new Promise(done=>setTimeout(done,120))
+        continue
+      }
+      if(!String(error).includes('另一窗口')&&!String(error).includes('另一个窗口'))throw error
+      const update=await Files.changes()
+      if(!update||!mergePlugin(update))throw error
+    }
+  }
+}
 function flush(){
   clearTimeout(timer)
   if(!dirty||locked)return saveChain
   const rev=revision
-  saveChain=saveChain.then(()=>Files.save(library)).then(()=>{
+  saveChain=saveChain.then(persistLibrary).then(()=>{
     if(rev===revision){dirty=failed=false;status()}
     return true
    }).catch(err=>{failed=true;status();notify(err?.message||'本机保存失败，请用「备份」导出当前作品。');return false})
@@ -109,6 +144,7 @@ function sidebar(){
   $('.chapters').scrollTop=scroll
   status()
 }
+const toolViews={review:reviewPage,cards,search:searchPage,pack:packPage,timeline:timelinePage,ai:aiPage}
 function go(next='editor',cid='draft'){
   Desk.closeDrawer();closeModal()
   Desk.changeBook()
@@ -121,8 +157,7 @@ function go(next='editor',cid='draft'){
     idx=null;analysis=null;reportTab='issues';undoInfo=null
     sidebar();editor();Desk.editPage()
   }else{
-    const render={review:reviewPage,cards,search:searchPage,pack:packPage,timeline:timelinePage,ai:aiPage}
-    render[view]()
+    toolViews[view]()
   }
 }
 function editor(){
@@ -245,27 +280,31 @@ function showPassage(row,hits=[]){
 
 
 function reviewPage(){
-  const ignored=new Map(b.chapters.map(c=>[c.id,new Set(c.ignored)]))
-  const list=all().reviews.filter(x=>!ignored.get(x.cid).has(x.id))
+  const {items:list,draft,attributes}=NovelTools.scan(b)
+  const count=b.chapters.length+(draft?1:0)
+  const scope=b.chapters.length+' 章'+(draft?'和当前草稿':'')
   const affected=new Set(list.map(x=>x.cid))
-  header('全书核对','已对照 '+b.chapters.length+' 章前文与 '+b.cards.length+' 条设定',btn('import','导入前文','upload','primary'))
+  header('全书核对','按章节顺序离线核对',btn('import','导入前文','upload')+btn('reviewAll','一键核对所有章节','check','primary'))
   Desk.content('review').innerHTML=`<div class="panel"><div class="row bar"><strong>待核对 ${list.length} 处 · 涉及 ${affected.size} 章</strong>${searchbox('reviewQuery','筛选章名、人物或属性')}</div>
-    <div class="scroller wide stack"><div class="subtle">按章节顺序核对，排除故事日期较晚的记录。已确认变化从指定段落生效。这里不含新稿。点击「去核对」可在章节中处理。</div>
+    <div class="scroller wide stack"><div class="subtle">已离线核对 ${scope}，对照 ${b.cards.length} 条设定。已按故事日期和生效段落处理变化。点击「去核对」定位原文。</div>
     <div id="reviewList" class="stack"></div></div></div>`
+  let visible=200
   const draw=()=>{
     const q=$('#reviewQuery').value.toLowerCase().trim()
     const found=list.filter(x=>[x.title,x.now.name,x.now.key,x.now.value,x.old.value].join(' ').toLowerCase().includes(q))
-    $('#reviewList').innerHTML=found.slice(0,200).map(x=>{
+    $('#reviewList').innerHTML=found.slice(0,visible).map(x=>{
       const source=x.old.event?'已确认变化 · '+x.old.row.title:x.old.row?x.old.row.title+' · 第'+x.old.row.no+'段':'已确认设定'
       return `<article class="bookIssue"><div class="between"><h3 class="row">${icon('alert',16)}${esc(x.now.name)} · ${esc(x.now.key)}</h3>
         ${btn('reviewOpen','去核对','arrow','link',x.cid+','+x.id)}</div>
         ${x.hint?'<span class="muted">'+esc(x.hint.text)+'</span>':''}<div class="row wrap reviewDetail"><span>${esc(x.title)} · 第${x.row.no}段</span><b class="newval">${esc(x.now.value)}</b>
         <span class="dot">／</span><span>${esc(source)}</span><b class="oldval">${esc(x.old.value)}</b></div></article>`
-    }).join('')+(found.length>200?'<small>先显示 200 处，请输入关键词筛选。</small>':'')||
-    empty('check',!b.chapters.length?'还没有前文':q?'没有匹配项':'暂未发现需要处理的差异',!b.chapters.length?'导入已有章节即可按顺序核对全书。':'共提取 '+all().history.length+' 处属性描述。复杂情节和时间线还需要你复查。',!b.chapters.length?btn('import','导入前文','upload'):'')
+    }).join('')+(found.length>visible?'<button type="button" id="moreReview" class="secondary">显示更多（剩余 '+(found.length-visible)+' 处）</button>':'')||
+    empty('check',!count?'还没有正文':q?'没有匹配项':'暂未发现需要处理的差异',!count?'导入已有章节或写下草稿即可核对。':'共提取 '+attributes+' 处属性描述。复杂情节和时间线还需要你复查。',!count?btn('import','导入前文','upload'):'')
+    if($('#moreReview'))$('#moreReview').onclick=()=>{visible+=200;draw()}
   }
-  $('#reviewQuery').oninput=draw
+  $('#reviewQuery').oninput=()=>{visible=200;draw()}
   draw()
+  return count?'已重新核对 '+scope+'，待核对 '+list.length+' 处':'请先导入章节或写下草稿'
 }
 
 let visibleCards=[],pinnedRows=[]
@@ -450,7 +489,7 @@ function restoreBook(raw){
 }
 function help(){
   const website=Files.mac?btn('openWebsite',esc(SITE_URL),'go','websiteLink'):`<a class="websiteLink" target="_blank" rel="noopener noreferrer" href="${SITE_URL}">${esc(SITE_URL)}${icon('go',14)}</a>`
-  modal('使用照卷 3.0',`<section class="localModel helpSite"><div class="between"><h3>照卷开源项目</h3>${btn('copyWebsite','复制网址','copy','link')}</div>
+  modal('使用照卷 '+APP_VERSION,`<section class="localModel helpSite"><div class="between"><h3>照卷开源项目</h3>${btn('copyWebsite','复制网址','copy','link')}</div>
   ${website}
   <small>在项目仓库查看使用说明，下载最新版安装包与插件。浏览器与桌面书库分开保存，可通过 JSON 备份迁移作品。</small>
   ${Files.hosted?'<a class="webBtn" href="/downloads" target="_blank" rel="noopener">插件与下载</a>':''}</section>
@@ -459,7 +498,7 @@ function help(){
   <h3>第一次使用</h3><p>在目录底部点击「新建作品」，再从左侧导入已有章节。手稿较长时，建议先整理成独立的章节标题，例如“第三章 海边”。单击章名可以编辑、调整顺序，核对时只对照排在它前面的章节。</p>
   <h3>哪些信息可以自动核对？</h3><p>规则适合主语明确的描述，例如“林屿身高一米七”“沈知夏的父亲是医生”“知夏坐在第三排靠窗”。在设定集给人物登记别名，能减少漏报。优先采用生效的时间线变化，其次参考已确认设定和前文。</p>
   <h3>遇到变化怎么办？</h3><p>点击出处查看相邻段落。「定位」会选中原句中的值，「采用前文」只替换该处文字。换座、转职等点「记为变化」，指定生效的章节和段落。临时变化只在当章生效。回忆、角色说谎等可忽略单次差异。未提示不代表情节一致。</p>
-  <h3>手动协作与插件</h3><p>到「检索前文」搜索原文，把关键段落用图钉加入资料。打开「续写资料」，写下下一幕要求并选取字符上限，预览后再复制给你使用的 AI。在顶部「模型设置」里选择本机 Ollama、DeepSeek 或兼容接口。开始核对只用离线规则。使用 API 复核前可预览待发送的原文。在「协作与提案」中授权后，ChatGPT 可按需取得授权作品的资料。</p>
+  <h3>手动协作与插件</h3><p>到「检索前文」搜索原文，把关键段落用图钉加入资料。打开「续写资料」，写下下一幕要求并选取字符上限，预览后再复制给你使用的 AI。在顶部「模型设置」里选择本机 Ollama、DeepSeek 或兼容接口。开始核对只用离线规则。使用 API 复核前可预览待发送的原文。「全书核对」可一键核对所有章节和非空草稿。桌面版「协作与提案」选「自主读写」后，支持本机插件的 ChatGPT 对话可直接改稿、收录章节、维护设定并保存。可在同一窗口撤回最近的插件修改。</p>
   <h3>保存与备份</h3><p>文字会保存到本机。建议每次大修前导出 JSON 备份，恢复时会创建一部独立作品。</p>`,btn('close','知道了','','primary'))
 }
 function chapterDialog(){
@@ -511,6 +550,7 @@ async function action(a,v){
     }
     case 'toDraft':go();break
     case 'chapter':go('editor',v);break
+    case 'reviewAll':notify(reviewPage());break
     case 'reviewOpen':{
       const [id,key]=v.split(',')
       go('editor',id)
@@ -611,7 +651,7 @@ async function action(a,v){
     case 'deleteBook':modal('删除作品？','<p>将永久删除《'+esc(target.name)+'》的全部内容。请先确认已备份。</p>'+input('confirmName','输入作品名确认删除','', '',200),submit('deleteConfirmed','永久删除',v));break
     case 'deleteConfirmed':if($('#confirmName').value!==target.name)throw Error('作品名不匹配。');library.books=library.books.filter(g=>g!==target);use(b===target?library.books[0]:b);break
     case 'backup':backup();break
-    case 'exportBook':if(await Files.exportFile(b.name+'-照卷备份.json',JSON.stringify({format:'zhaojuan-1',book:b},null,2)))closeModal();break
+    case 'exportBook':if(await Files.exportFile(b.name+'-照卷备份.json',JSON.stringify({format:'zhaojuan-1',book:{...b,pluginEdits:undefined,pluginStamp:undefined}},null,2)))closeModal();break
     case 'manuscript':if(await Files.exportFile(b.name+'.txt',[...b.chapters,b.draft].filter(g=>g.body.trim()).map(g=>g.title+'\n\n'+g.body).join('\n\n')))closeModal();break
     case 'restore':$('#restore').value='';$('#restore').click();break
     case 'help':help();break
@@ -646,12 +686,52 @@ document.addEventListener('keydown',e=>{
 })
 window.addEventListener('dragover',e=>e.preventDefault())
 window.addEventListener('drop',e=>e.preventDefault())
+function redrawBook(){
+  const focus=document.activeElement,position=focus?.selectionStart,scroll=$('#draft').scrollTop
+  invalidate();undoInfo=null
+  if(chapter!=='draft'&&active()===b.draft)chapter='draft'
+  $('#notes').value=b.notes||''
+  sidebar();editor();Desk.refreshTools(toolViews)
+  const next=focus?.id&&document.getElementById(focus.id)
+  if(next&&next.closest('.window')===Desk.box(Desk.top)){
+    next.focus({preventScroll:true})
+    if(position!=null)next.setSelectionRange(position,focus.selectionEnd)
+  }
+  $('#draft').scrollTop=scroll
+  sync()
+}
+let polling=false
+function canSync(){
+  return Files.desktop&&b?.share===3&&!locked&&!dirty&&!failed&&!settingsWrite&&!modelBusy&&!Cowrite.busy&&!$('#dialog').open
+}
+async function syncPlugin(){
+  if(polling||!canSync())return
+  polling=true
+  const rev=revision,current=b
+  try{
+    const update=await Files.changes()
+    if(!update||rev!==revision||current!==b||!canSync())return
+    const saved=update.data
+    if(saved?.version!==1||saved.active!==b.id)return
+    const book=saved.books.find(book=>book.id===b.id)
+    if(!book||book.pluginStamp===b.pluginStamp)return
+    // Preserve the book object used by the desktop. Rebind the editor to the updated chapter.
+    update.accept()
+    for(const key of Object.keys(b))if(!Object.hasOwn(book,key))delete b[key]
+    Object.assign(b,book)
+    saved.books[saved.books.indexOf(book)]=b
+    library=saved
+    redrawBook()
+    notify('已同步照卷插件的修改')
+  }finally{polling=false}
+}
 async function init(){
   try{
     library=await Files.load()
     if(!library){const demo=demoBook();library={version:1,active:demo.id,books:[demo]};save()}
     if(library.version!==1||!Array.isArray(library.books)||!library.books.length)throw Error('存档格式无法识别。')
     b=library.books.find(g=>g.id===library.active)||library.books[0]
+    if(Files.desktop)setInterval(()=>syncPlugin().catch(showError),1500)
     const last=library.resume
     go('editor',last?.book===b.id&&b.chapters.some(c=>c.id===last.chapter)?last.chapter:'draft')
   }catch(e){

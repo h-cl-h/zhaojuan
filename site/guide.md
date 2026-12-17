@@ -15,7 +15,7 @@
 | 文件 | 用途 |
 | --- | --- |
 | `public/` | 完整静态网站，保留原有目录结构 |
-| `public/files/` | 可直接取出的下载包 |
+| `public/files/` | Codex 上传包、独立的命令行市场包及应用下载文件 |
 | `Sites部署包.tar` | 包含 `.openai/hosting.json` 和 `dist/server/index.js` 的 Worker 部署产物 |
 | `源码.zip` | 本次发布的项目源码和测试，解压后查看 README.md |
 | `SHA256SUMS.txt` | 包内文件校验值，在本目录运行 `shasum -a 256 -c SHA256SUMS.txt` 核对 |

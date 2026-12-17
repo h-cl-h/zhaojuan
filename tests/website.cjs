@@ -94,12 +94,17 @@ const {chromium}=require('playwright')
     await click('close')
     await page.goto(url+href)
     await screenshot('download')
-    const names=['plugin.zip','desktop.zip','offline.html']
+    const pluginVersion=JSON.parse(fs.readFileSync('integration/plugins/zhaojuan/.codex-plugin/plugin.json')).version
+    assert.equal(pluginVersion,require('../release.cjs')())
+    assert.ok((await page.innerText('.plugin')).includes('v'+pluginVersion))
+    const names=['plugin.zip','marketplace.zip','desktop.zip','offline.html']
     if(fs.existsSync('dist/public/files/zhaojuan-mac.dmg'))names.push('mac.dmg')
     for(const name of names){
       const next=page.waitForEvent('download')
       await page.click('[href="/files/zhaojuan-'+name+'"]')
       const f=await next
+      const prefix={'plugin.zip':'plugin','marketplace.zip':'marketplace','desktop.zip':'local','offline.html':'offline','mac.dmg':'mac'}[name]
+      assert.equal(f.suggestedFilename(),'zhaojuan-'+prefix+'-'+pluginVersion+path.extname(name))
       await f.saveAs(path.join(dest,name))
       const data=fs.readFileSync(path.join(dest,name))
       assert.ok(data.equals(fs.readFileSync('dist/public/files/zhaojuan-'+name)))

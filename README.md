@@ -1,23 +1,25 @@
 # 照卷 · 小说写作助手
 
-照卷 3.0 把正文编辑、AI 写作和前文核对放在同一个界面里。可以在电脑上离线写作，也可以选中一段正文，让模型润色或接着写。回复由作者决定是否采用。
+照卷 3.0.1 把正文编辑、AI 写作和前文核对放在同一个界面里。可以在电脑上离线写作，也可以选中一段正文，让模型润色或接着写。内置 AI 写作的回复由作者决定是否采用。
 
-## 下载照卷 3.0
+**3.0.1 更新**　打开「全书核对」，点「一键核对所有章节」即可离线检查全书。在「协作与提案」里单独开启「自主读写」后，本机插件可直接写入当前作品，近期修改可以撤回。已有作品的权限不会自动升级。
+
+## 下载照卷 3.0.1
 
 **按电脑系统点下面的链接，下载一个文件就能开始。** 三种安装包都已带上运行所需的程序。日常核对无需注册、联网或填写 API Key。
 
 | 电脑 | 下载 | 安装后怎么打开 |
 | --- | --- | --- |
-| Windows 10 / 11，64 位 Intel 或 AMD | [下载安装程序 (.exe)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.0/ZhaoJuan-3.0-Windows-x64-Setup.exe) | 双击安装，打开桌面或开始菜单中的「照卷」 |
-| macOS 13 及以上，Apple 芯片或 Intel | [下载 Mac 版 (.dmg)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.0/ZhaoJuan-3.0-macOS.dmg) | 打开磁盘映像，将「照卷」拖入「应用程序」，从那里双击启动 |
-| Ubuntu / Debian，64 位 Intel 或 AMD | [下载 Linux 版 (.deb)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.0/ZhaoJuan-3.0-Linux-amd64.deb) | 用系统的软件安装器打开，安装后在应用菜单搜索「照卷」 |
-| 想先试用，或无法安装 | [下载免安装离线版 (.html)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.0/ZhaoJuan-3.0-Offline.html) | 保存在固定位置，双击用浏览器打开，支持检索、核对和时间线 |
+| Windows 10 / 11，64 位 Intel 或 AMD | [下载安装程序 (.exe)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.1/ZhaoJuan-3.0.1-Windows-x64-Setup.exe) | 双击安装，打开桌面或开始菜单中的「照卷」 |
+| macOS 13 及以上，Apple 芯片或 Intel | [下载 Mac 版 (.dmg)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.1/ZhaoJuan-3.0.1-macOS.dmg) | 打开磁盘映像，将「照卷」拖入「应用程序」，从那里双击启动 |
+| Ubuntu / Debian，64 位 Intel 或 AMD | [下载 Linux 版 (.deb)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.1/ZhaoJuan-3.0.1-Linux-amd64.deb) | 用系统的软件安装器打开，安装后在应用菜单搜索「照卷」 |
+| 想先试用，或无法安装 | [下载免安装离线版 (.html)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.1/ZhaoJuan-3.0.1-Offline.html) | 保存在固定位置，双击用浏览器打开，支持检索、核对和时间线 |
 
 Mac 版使用独立窗口。Windows 和 Linux 版会自动打开本机浏览器，写作时请保留启动窗口。看到「已保存到本机」后，回到启动窗口按 Ctrl+C 退出。
 
 Windows 安装程序未签名，Mac 版仅有本地签名，未经 Apple 公证。若系统阻止打开，可先用离线版。离线版不调用模型，作品保存在当前浏览器，换版本或移动文件前请导出 JSON 备份。
 
-[全部下载与校验值](https://github.com/h-cl-h/zhaojuan/releases/tag/v3.0.0) · [使用说明](https://github.com/h-cl-h/zhaojuan/blob/main/docs/使用说明.md) · [下载可选的本机插件 3.0.0](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.0/ZhaoJuan-Plugin-3.0.0.zip) · [插件安装](https://github.com/h-cl-h/zhaojuan/blob/main/docs/插件安装.md)
+[全部下载与校验值](https://github.com/h-cl-h/zhaojuan/releases/tag/v3.0.1) · [使用说明](https://github.com/h-cl-h/zhaojuan/blob/main/docs/使用说明.md) · [下载可选的本机插件 3.0.1](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.1/zhaojuan-plugin-3.0.1.zip) · [插件安装](https://github.com/h-cl-h/zhaojuan/blob/main/docs/插件安装.md)
 
 ## 先试用
 
@@ -76,7 +78,7 @@ Windows 安装程序未签名，Mac 版仅有本地签名，未经 Apple 公证�
 - 换电脑时，逐部作品点 **备份 → 导出当前作品备份（JSON）**。在另一台电脑点 **备份 → 从 JSON 备份导入为新作品**。没有自动同步。请先处理重要的待确认提案。
 - 配置名称、接口地址、模型 ID 和凭据编号保存在本机书库的设置中。作品备份不含这些设置和密钥。换电脑请在新设备单独配置。不要把密钥写进地址、名称、书稿或 Git 仓库。
 - macOS 使用钥匙串，Windows 使用当前用户的 DPAPI 保护密钥，Linux 需要提供 Secret Service 的系统密钥环和 `secret-tool`（Debian / Ubuntu 可安装 `libsecret-tools`）。如果系统要求授权，请确认是自己的照卷操作。如果凭据存储不可用，照卷会提示错误，不会退回明文保存。
-- ChatGPT 协作权限独立设置，默认关闭。支持本机插件的客户端可以按授权读取当前作品和投递提案。普通对话可以手动传递请求与结果。发送给 AI 的片段会进入相应的对话。详见 [ChatGPT 接入与试用](./docs/ChatGPT%20接入与试用.md) 和 [使用说明](./docs/使用说明.md)。
+- ChatGPT 协作权限独立设置，默认关闭。支持本机插件的客户端可以按授权读取当前作品、投递提案或直接修改并保存。普通对话可以手动传递请求与结果。发送给 AI 的片段会进入相应的对话。详见 [ChatGPT 接入与试用](./docs/ChatGPT%20接入与试用.md) 和 [使用说明](./docs/使用说明.md)。
 
 ## 从哪里读代码
 
@@ -93,17 +95,19 @@ Windows 安装程序未签名，Mac 版仅有本地签名，未经 Apple 公证�
 
 ## 从源码运行与测试
 
+版本号使用三段数字。构建时会检查 Mac 版本和插件版本是否一致。
+
 在项目根目录运行。生成的 HTML 和插件需要的核心脚本已包含在仓库中。
 
 ```sh
 node build.js
-node --test tests/core.cjs tests/ai.cjs tests/portable.cjs
+node --test tests/core.cjs tests/ai.cjs tests/portable.cjs tests/autonomy.cjs
 node start.cjs
 ```
 
 - 修改 `src/` 后执行 `node build.js`，同步 `照卷.html` 和插件的 `core.js`、`assistant.js`。
 - macOS 13 及以上安装 Xcode 命令行工具后，运行 `zsh build-mac.sh` 构建本机架构的 `照卷.app`。运行 `node tests/mac.cjs` 验证 WebKit、应用重启、测试钥匙串条目读写与删除、模拟接口和提案流程。加 `--test-model` 可调用已安装的 Ollama 模型。
-- 浏览器测试需要 Chrome、Playwright 和 docx。在项目目录执行 `npm install --no-save --package-lock=false playwright docx`，再分别运行 `node tests/browser.cjs`、`node tests/desktop.cjs` 和 `node tests/settings.cjs`。测试使用示例书、临时书库和模拟接口，无需云端密钥。
+- 浏览器测试需要 Chrome、Playwright 和 docx。在项目目录执行 `npm install --no-save --package-lock=false playwright docx`，再分别运行 `node tests/browser.cjs`、`node tests/desktop.cjs`、`node tests/collaboration.cjs` 和 `node tests/settings.cjs`。测试使用示例书、临时书库和模拟接口，无需云端密钥。
 - 用本机已安装的模型运行 `node tests/model.cjs 模型名`，检查虚构的座位、年龄和生日案例。
 
 ## 构建 Windows 与 Linux 安装包

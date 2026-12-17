@@ -42,14 +42,28 @@ async function check(){
   const result=spawnSync(config.command,config.args,{input:JSON.stringify(msg)+'\n',encoding:'utf8',env:{...process.env,HOME:home},cwd:path.resolve(plugin,config.cwd)})
   assert.equal(result.status,0,result.stderr)
   assert.equal(JSON.parse(JSON.parse(result.stdout).result.content[0].text).pending,true)
-  await phase('resume')
+  const resume=phase('resume')
+  // Let WebKit switch the fixture to autonomous mode; write through the same stdio plugin while open.
+  for(let i=0;i<150&&JSON.parse(fs.readFileSync(lib)).books[0].share!==3;i++)await new Promise(r=>setTimeout(r,100))
+  const call=(name,args={})=>{
+    const input=JSON.stringify({...msg,params:{name,arguments:args}})+'\n'
+    const p=spawnSync(config.command,config.args,{input,encoding:'utf8',env:{...process.env,HOME:home},cwd:path.resolve(plugin,config.cwd)})
+    const result=JSON.parse(p.stdout).result
+    assert.ok(!result.isError,result.content[0].text)
+    return JSON.parse(result.content[0].text)
+  }
+  const {revision}=call('novel_overview')
+  assert.equal(call('novel_write',{revision,op:'append',chapter:0,text:'来自本机插件的续写。'}).saved,true)
+  await resume
   assert.ok(apiCalled&&writingCalled)
   assert.equal(spawnSync('/usr/bin/security',['find-generic-password','-a',state.apiProfileId,'-s','cn.zhaojuan.LocalNovel.api.test'],{stdio:'ignore'}).status,44)
   console.log('PASS: saved API credential after full app restart, mock request and Keychain deletion')
   const b=JSON.parse(fs.readFileSync(lib)).books[0]
   assert.equal(b.previousDraft.body,'桥接测试正文。')
   assert.equal(b.draft.changes.length,1)
-  console.log('PASS: MCP -> temporary Mac inbox -> apply -> restore')
+  assert.equal(b.pluginEdits.length,0)
+  assert.ok(!b.draft.body.includes('来自本机插件的续写。'))
+  console.log('PASS: MCP -> temporary Mac inbox -> apply -> restore -> direct write -> live sync -> undo')
 }
 api.listen(0,'127.0.0.1',()=>{
   check().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{

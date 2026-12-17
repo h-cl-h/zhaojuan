@@ -15,13 +15,21 @@ function storage(dir){
     try{fs.writeFileSync(tmp,body,{mode:0o600,flag:'wx'});fs.renameSync(tmp,path.join(dir,name))}
     finally{if(fs.existsSync(tmp))fs.unlinkSync(tmp)}
   }
-  let lastBackup=0
+  let lastBackup=0,checked,checkedRev
   return function(action,data,rev){
     if(action==='load'){
       const raw=read()
       return {result:raw,rev:hash(raw)}
     }
-    if(action==='save'){
+    if(action==='changes'){
+      const st=fs.statSync(file,{bigint:true,throwIfNoEntry:false})
+      const stamp=st&&[st.ino,st.size,st.mtimeNs].join(':')
+      if(checked===stamp&&rev===checkedRev)return {result:null}
+      const raw=read(),next=hash(raw)
+      checked=stamp;checkedRev=next
+      return {result:next===rev?null:{raw,rev:next}}
+    }
+    if(action==='save')return dataDir.withWriter(dir,()=>{
       const prev=read()
       if(!rev||hash(prev)!==rev)throw Error('另一个窗口修改了书库。请先导出当前作品备份，再刷新页面。')
       const obj=JSON.parse(data)
@@ -29,7 +37,7 @@ function storage(dir){
       if(prev!=='null'&&Date.now()-lastBackup>600000){atomic('previous.json',prev);lastBackup=Date.now()}
       atomic('library.json',data)
       return {result:true,rev:hash(data)}
-    }
+    })
     if(action==='inbox'){
       const entries=[]
       if(fs.existsSync(inbox))for(const f of fs.readdirSync(inbox,{withFileTypes:true})){

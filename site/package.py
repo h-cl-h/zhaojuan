@@ -29,6 +29,21 @@ def manifest(folder):
     (folder / 'SHA256SUMS.txt').write_text(''.join(rows), encoding='utf-8')
 
 
+def check_upload(archive):
+    """Reject marketplace wrappers, extra plugins or missing local runtime files."""
+    expected = {'.codex-plugin/plugin.json', '.mcp.json', 'skills/novel/SKILL.md',
+                'server.cjs', 'edit.cjs', 'core.js', 'assistant.js', 'data-dir.cjs', 'LICENSE'}
+    entries = [f.filename for f in archive.infolist() if not f.is_dir()]
+    if set(entries) != expected or len(entries) != len(expected) or archive.testzip():
+        raise SystemExit('Codex 上传包必须在根目录提供单个照卷插件，且仅含运行文件及许可证。')
+    config = json.loads(archive.read('.codex-plugin/plugin.json'))
+    server = json.loads(archive.read('.mcp.json'))['mcpServers']['zhaojuan']
+    if (config.get('name') != 'zhaojuan' or config.get('mcpServers') != './.mcp.json'
+            or config.get('skills') != './skills/' or server.get('command') != 'node'
+            or server.get('args') != ['./server.cjs'] or server.get('cwd') != '.'):
+        raise SystemExit('上传包中的插件入口和本机服务路径不一致。')
+
+
 def package(with_mac):
     os.chdir(ROOT)
     if subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=no']):
@@ -46,9 +61,18 @@ def package(with_mac):
         public = root / 'public'
         downloads = {
             'plugin.zip': f'照卷插件-{plugin}.zip',
+            'marketplace.zip': f'照卷命令行市场包-{plugin}.zip',
             'desktop.zip': f'照卷-{version}-本机浏览器版.zip',
             'offline.html': '照卷.html',
         }
+        # Check the actual upload ZIP, including the manifest discovered by the installer.
+        for suffix in ('plugin.zip', 'marketplace.zip', 'desktop.zip'):
+            with zipfile.ZipFile(DIST / 'public/files' / ('zhaojuan-' + suffix)) as archive:
+                manifests = [f for f in archive.namelist() if f.endswith('.codex-plugin/plugin.json')]
+                if len(manifests) != 1 or json.loads(archive.read(manifests[0])).get('version') != plugin:
+                    raise SystemExit(f'{suffix} 中的插件清单缺失、重复或版本不一致。')
+                if suffix == 'plugin.zip':
+                    check_upload(archive)
         if with_mac:
             downloads['mac.dmg'] = f'照卷-{version}-macOS通用版.dmg'
         # Copy only known files. Never recursively package unrelated dist contents.

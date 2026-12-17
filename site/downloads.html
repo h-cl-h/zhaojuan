@@ -50,9 +50,9 @@ footer{padding:0 0 40px;flex-wrap:wrap;font-size:13px;color:#60766a}
 <header><!--SCENE--><h1>插件与下载</h1><p>选择适合这台电脑的版本，离线写作，随时核对前文。</p></header>
 <div class="grid">
 <section class="panel plugin">
-<div class="top"><div class="icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5h5a3 3 0 1 1 5 0h4v6a3 3 0 1 1 0 5v5h-6a3 3 0 1 0-5 0z"/></svg></div><div><h2>照卷插件</h2><small>v{{PLUGIN_VERSION}} · 本机 MCP 服务</small></div></div>
-<p>让支持本地插件的 AI 对话按章查找原文、核对人物状态、整理续写资料。候选新稿和设定进入提案收件箱，由你决定是否采用。</p>
-<div class="row"><a class="primary" href="/files/zhaojuan-plugin.zip" download><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载插件</a><small>ZIP · {{PLUGIN_SIZE}}</small></div>
+<div class="top"><div class="icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5h5a3 3 0 1 1 5 0h4v6a3 3 0 1 1 0 5v5h-6a3 3 0 1 0-5 0z"/></svg></div><div><h2>照卷插件</h2><small>v{{PLUGIN_VERSION}} · Codex 单插件包</small></div></div>
+<p>下载后在 Codex 选择「上传插件压缩包」，直接选中这个 ZIP，无需解压。授权后可查阅前文、核对全书和保存改稿。</p>
+<div class="row"><a class="primary" href="/files/zhaojuan-plugin.zip" download><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载插件 ZIP</a><small>ZIP · {{PLUGIN_SIZE}}</small></div>
 </section>
 <section class="panel right">
 <!--MAC-START--><article><div><h3>Mac 应用　<small>v{{VERSION}}</small></h3><p>独立窗口，打开镜像后拖入「应用程序」。</p><small>macOS 13+ · Apple 芯片 / Intel · {{MAC_SIZE}}</small></div><a class="minor" href="/files/zhaojuan-mac.dmg" download>下载 DMG</a></article><!--MAC-END-->
@@ -63,12 +63,12 @@ footer{padding:0 0 40px;flex-wrap:wrap;font-size:13px;color:#60766a}
 <h2>如何连接插件</h2>
 <ol>
 <li><h3>准备本机书库</h3><!--MAC-START--><p>Mac 可直接使用上方的 DMG。应用为本地签名，未经 Apple 公证，系统可能限制打开。使用本机插件还需要 Node.js。</p><!--MAC-END--><p>如果已有照卷桌面版，可直接打开。使用本机浏览器版请先安装 <a href="https://nodejs.org/" target="_blank" rel="noreferrer">Node.js 20 或以上版本</a>，解压 ZIP，双击「启动照卷.command」或「启动照卷.cmd」。Linux 在解压目录运行 <code>node start.cjs</code>。</p>
-<p>网页版与桌面版独立保存。要迁移作品，请在网页版「备份」里导出 JSON，再到桌面版恢复。</p></li>
-<li><h3>安装照卷插件</h3><p>解压插件包并保留文件夹。在支持本地插件的 Codex CLI 环境里，进入含有 <code>integration</code> 的目录执行以下命令。</p>
+<p>网页版自动保存在当前浏览器。网页版与桌面版的书库各自独立。要迁移作品，请在网页版「备份」里导出 JSON，再到桌面版恢复。</p></li>
+<li><h3>安装照卷插件</h3><p>在 Codex 上传上方的插件 ZIP，点击「添加插件」。如果出现单插件压缩包错误，请确认选择的是新版 <code>zhaojuan-plugin</code> 文件。</p><p>仅使用命令行时，另行<a href="/files/zhaojuan-marketplace.zip" download>下载 CLI 市场包</a>，解压后在含有 <code>integration</code> 的目录执行以下命令。</p>
 <div class="copyline"><code id="install">codex plugin marketplace add ./integration
 codex plugin add zhaojuan@zhaojuan-local</code><button class="minor" id="copy" type="button">复制命令</button></div>
 <p>也可以在支持 stdio MCP 的客户端中使用 <code>node</code> 启动 <code>integration/plugins/zhaojuan/server.cjs</code>，参数请填写文件的完整路径。</p></li>
-<li><h3>授权当前作品</h3><p>打开桌面版「协作与提案」，先选择「只读」。在支持本地插件的对话里选中照卷，试着问“用照卷查一下沈知夏坐在哪里，给出章名和段号”。查询结果会进入发起请求的 AI 对话。</p></li>
+<li><h3>授权当前作品</h3><p>打开桌面版「协作与提案」，确认书名并选择「自主读写」。在支持本机插件的对话里选中照卷，试着说“续写当前草稿，核对后直接保存”。仅需查稿可选择「只读」。查询结果会进入发起请求的 AI 对话。</p></li>
 </ol>
 <details><summary>普通网页对话也可以使用吗？</summary><p>可以手动传递。打开网页版「协作与提案」复制协作说明，粘贴到对话。将 AI 给出的查询请求带回照卷执行，检查并复制结果。插件本身只访问你在桌面版中授权的当前作品。</p></details>
 </section>

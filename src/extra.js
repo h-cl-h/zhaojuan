@@ -85,24 +85,41 @@ function timelinePage(){
   }
   $('#eventQuery').oninput=$('#timelineOrder').onchange=$('#includeAuto').onchange=draw;draw()
 }
-function aiPage(){
-  header('协作与提案','管理 ChatGPT 可查询的内容和待确认的提案',btn('sample','复制试用提问','copy','primary'))
-  Desk.content('ai').innerHTML=`<div class="panel"><div class="titlebar"><h2>连接 ChatGPT</h2><span class="pill">${Files.desktop?(['未开放','只读','可投递'][b.share||0]):Files.hosted?'浏览器版':'独立网页版'}</span></div>
-    <div class="scroller wide stack">
-    ${modelCard()}
-    ${Files.desktop?`<label class="form">本机插件对《${esc(b.name)}》的权限<select id="share">
-      <option value="0">关闭访问</option><option value="1">只读 · 检索、核对与整理资料</option><option value="2">允许查询并投递提案</option>
+function pluginPanel(){
+  const direct=b.share===3
+  return `<label class="form">本机插件对《${esc(b.name)}》的权限<select id="share">
+      <option value="0">关闭访问</option>
+      <option value="1">只读 · 查阅和核对</option>
+      <option value="2">允许查询并投递提案</option>
+      <option value="3">自主读写 · 直接修改并保存</option>
     </select></label>
-    <div class="subtle">仅在这部作品为当前作品时开放，退出照卷后仍可查询已保存内容。插件返回的片段会进入调用它的 AI 对话。提案须由你确认，插件无法删除章节或覆盖正文。</div>
-    <h3>桌面端本地对话</h3><p>在支持本地插件的 ChatGPT 新对话里输入 <b>@照卷</b>，选择插件后提出写作要求。首次安装若未出现，请重启 ChatGPT。云端对话可用下方的手动方式。</p>
-`:Files.hosted?`<h3>在桌面端使用照卷插件</h3><p>本机插件只读取桌面书库。请先导出当前作品的 JSON 备份，再在桌面版中恢复，按作品开启访问权限。</p><div class="row wrap"><a class="webBtn" href="/downloads" target="_blank" rel="noopener">${icon('download')} 下载插件与桌面版</a>${btn('backup','备份作品','backup')}</div>`:'<p>独立 HTML 版使用浏览器存档。要用本机模型或插件，请从启动程序打开，再导入作品备份。</p>'}
+    <div class="subtle">${direct?'已允许插件直接修改这部作品。无需逐条确认，最近的修改可在右侧撤回。':'选择「自主读写」后，ChatGPT 可以直接续写、改稿、收录章节、核对全书、维护设定和时间线。'}</div>
+    <h3>在 ChatGPT 中使用</h3>
+    <p>在支持本机插件的新对话中选择 <b>@照卷</b>，直接说出写作要求。${direct?'例如「接着草稿写下一幕，核对前文后直接保存。」':'直接保存需要照卷本机插件 3.0.1 或更高版本。'}</p>
+    <small>只开放当前作品。退出照卷后授权仍有效，可随时选择「关闭访问」。查询结果会进入调用插件的对话。插件无需照卷里的 API 密钥。</small>`
+}
+function editHistory(){
+  const edits=b.pluginEdits||[]
+  if(!edits.length&&b.share!==3)return ''
+  return `<section class="pluginHistory stack">
+    <div class="between"><h3>插件修改记录</h3>${NovelTools.canUndo(b)?btn('undoPlugin','撤回上次修改','undo','link'):''}</div>
+    ${edits.length?edits.map(item=>`<div class="between"><span>${esc(item.label)}</span><small>${new Date(item.when).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</small></div>`).join(''):'<small>直接保存的内容会显示在这里，最多保留最近 10 次修改。</small>'}
+    ${edits.length&&!NovelTools.canUndo(b)?'<small>相关内容已另行编辑，为保护新稿无法直接撤回。</small>':''}
+    </section><div class="sep"></div>`
+}
+function aiPage(){
+  header('协作与提案','设置当前作品的插件权限，查看直接修改和提案',btn('sample','复制试用提问','copy','primary'))
+  Desk.content('ai').innerHTML=`<div class="panel"><div class="titlebar"><h2>连接 ChatGPT</h2><span class="pill">${Files.desktop?(['未开放','只读','可投递','自主读写'][b.share||0]):Files.hosted?'浏览器版':'独立网页版'}</span></div>
+    <div class="scroller wide stack">
+    ${Files.desktop?pluginPanel():Files.hosted?`<h3>在桌面端使用照卷插件</h3><p>本机插件仅连接桌面书库，开启「自主读写」可直接改稿。请先导出当前作品的 JSON 备份，再在桌面版中恢复，按作品开启访问权限。</p><div class="row wrap"><a class="webBtn" href="/downloads" target="_blank" rel="noopener">${icon('download')} 下载插件与桌面版</a>${btn('backup','备份作品','backup')}</div>`:'<p>独立 HTML 版使用浏览器存档。要用本机模型或插件，请从启动程序打开，再导入作品备份。</p>'}
+    ${modelCard()}
     <div class="sep"></div>
-    <h3>普通对话 · 手动传递</h3>
+    <details ${Files.desktop?'':'open'}><summary>没有本机插件时，手动传递请求</summary>
     <p>把说明复制给 ChatGPT。它需要查书时会给出一条 JSON 请求。把请求粘贴到这里，预览结果，再决定是否复制给它。</p>
-    <div class="row wrap">${btn('guide','复制协作说明','copy')}${btn('request','粘贴请求','arrow')}</div>
+    <div class="row wrap">${btn('guide','复制协作说明','copy')}${btn('request','粘贴请求','arrow')}</div></details>
     </div></div>
-    <div class="panel"><div class="titlebar"><h2>提案收件箱</h2>${btn('refreshMail','刷新','undo','link')}</div>
-      <div class="scroller wide stack"><div id="mailList" class="stack"></div>${b.previousDraft?btn('restorePrevious','交换当前稿和替换前的草稿','undo','ghost'):''}</div>
+    <div class="panel"><div class="titlebar"><h2>${b.share===3?'修改与提案':'提案收件箱'}</h2>${btn('refreshMail','刷新','undo','link')}</div>
+      <div class="scroller wide stack">${editHistory()}<div id="mailList" class="stack"></div>${b.previousDraft?btn('restorePrevious','交换当前稿和替换前的草稿','undo','ghost'):''}</div>
     </div>`
   if(Files.desktop){
     $('#share').value=String(b.share||0)
@@ -202,7 +219,13 @@ async function extraAction(a,v,x){
       finally{modelBusy=x.busy=false;redraw()}
       break
     }
-    case 'sample':await Files.copy('请用照卷检查当前作品的新稿。逐条列出有依据的变化、疑似冲突和证据不足的内容，引用章名和段号。先不要改稿。');notify('已复制试用提问');break
+    case 'undoPlugin':{
+      const message=NovelTools.undo(b)
+      save();redrawBook()
+      if(await flush())notify(message)
+      break
+    }
+    case 'sample':await Files.copy(b.share===3?'请用照卷查看当前作品和设定，接着草稿写下一幕，核对全书后直接保存。告诉我改了哪几处，还有什么疑点。':'请用照卷检查当前作品的新稿。逐条列出有依据的变化、疑似冲突和证据不足的内容，引用章名和段号。先不要改稿。');notify('已复制试用提问');break
     case 'guide':await Files.copy(NovelTools.guide);notify('已复制协作说明');break
     case 'request':requestModal();break
     case 'requestExample':$('#toolRequest').value=JSON.stringify({tool:'novel_overview',args:{}});break
