@@ -74,7 +74,7 @@ const Desk=(()=>{
   }
   function remember(){
     library.desktop={ratio,layout,collapsed}
-    save()
+    save(false)
   }
   // Keep the temporary drawer independent of the saved desktop preference.
   function syncSide(open=false){

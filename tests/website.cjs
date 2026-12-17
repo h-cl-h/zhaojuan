@@ -15,6 +15,7 @@ const {chromium}=require('playwright')
   const browser=await chromium.launch({channel:'chrome',headless:true})
   const dest=process.env.ZJ_WEB_TEST||fs.mkdtempSync(path.join(os.tmpdir(),'zj-site-'))
   try{
+    await require('./save.cjs')(browser,url)
     const page=await browser.newPage({viewport:{width:1380,height:900}})
     page.setDefaultTimeout(5000)
     const errors=[],requests=[]

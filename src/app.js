@@ -49,7 +49,7 @@ function demoBook(){
   b.draft.body='雨停了。窗外的海面铺开一层薄金，远处的灯塔在晨雾里忽明忽暗。\n\n沈知夏坐在第二排靠窗，手指沿着信封的折痕慢慢滑过。窗台上还积着昨夜的雨水。\n\n“你怎么知道这封信是给我的？”她问。\n\n林屿没有回答。他从书包里摸出那张旧船票，轻轻压在信封上。\n\n林屿的父亲是一名医生，每次离开白塔镇，都会给他留下一张明信片。只有这一次，信封上什么也没写。\n\n沈知夏的生日是七月十二日。她记得很清楚，那天也是这样一个雨后的清晨。\n\n走廊尽头传来脚步声。两人对视了一眼，谁也没有伸手去拆那封信。'
   return b
 }
-let library,b,view='editor',chapter='draft',idx,allIndex,analysis,reportTab='issues',references=[],font=17,cardMode='manual',query='',importList=[],timer,dirty=false,failed=false,locked=false,noticeTimer,undoInfo,saveChain=Promise.resolve(),revision=0
+let library,b,view='editor',chapter='draft',idx,allIndex,analysis,reportTab='issues',references=[],font=17,cardMode='manual',query='',importList=[],timer,dirty=false,failed=false,locked=false,noticeTimer,undoInfo,saveChain=Promise.resolve(),revision=0,needsConfirmation=false
 const active=()=>b.chapters.find(c=>c.id===chapter)||b.draft
 const chaptersBefore=()=>chapter==='draft'?b.chapters:b.chapters.slice(0,b.chapters.indexOf(active()))
 const all=()=>allIndex ||= L.build(b.chapters,b.cards)
@@ -61,12 +61,13 @@ const showError=e=>{
   else notify(msg)
 }
 function status(){
-  const s=failed?'保存失败，请立即备份':dirty?'正在保存':Files.hosted?'已保存到浏览器':'已保存到本机'
+  const s=failed?'保存失败，请立即备份':dirty?'正在保存':Files.desktop?'已保存到本机':'已保存到浏览器'
   if($('#saveState'))$('#saveState').innerHTML=icon(failed?'alert':dirty?'more':'tick',14)+s
   if($('#local'))$('#local').innerHTML=icon(failed?'alert':'lock',13)+(failed?s:Files.hosted?(library&&isCloud()?'浏览器存储 · API 按需调用':'书稿仅存此浏览器'):Files.desktop&&b?.share?'插件访问 · '+(b.share===3?'自主读写':b.share===2?'可投递':'只读'):library&&isCloud()?'本机存储 · API 按需调用':'本机存储 · 离线运行')
 }
-function save(){
+function save(contentChanged=true){
   if(locked)return
+  if(contentChanged)needsConfirmation=true
   revision++;dirty=true;status()
   clearTimeout(timer)
   timer=setTimeout(flush,300)
@@ -118,11 +119,30 @@ function flush(){
 }
 window.safeClose=async()=>{
   if(settingsWrite)try{await settingsWrite}catch{return false}
-  return !dirty||await flush()&&!dirty
+  if(locked||!b||!library)return false
+  if(dirty&&!await flush())return false
+  if(dirty||failed||settingsWrite)return false
+  needsConfirmation=false
+  return true
+}
+async function saveNow(){
+  const button=$('#saveNow')
+  if(!button||button.disabled)return
+  button.disabled=true
+  try{
+    if(await window.safeClose())notify(Files.desktop?'作品已保存到本机':'作品已保存到当前浏览器')
+    else if(!failed)notify('还有更改未保存，请稍后再试。')
+  }finally{button.disabled=false}
 }
 window.addEventListener('pagehide',flush)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()})
-if(!Files.mac)window.addEventListener('beforeunload',e=>{if(dirty||settingsWrite){flush();e.preventDefault();e.returnValue=''}})
+// Browsers provide their own leave dialog. Keep it armed after autosave until explicit confirmation.
+if(!Files.mac)window.addEventListener('beforeunload',e=>{
+  if(!needsConfirmation&&!dirty&&!failed&&!settingsWrite)return
+  flush()
+  e.preventDefault()
+  e.returnValue=''
+})
 function modal(title,body,footer='',focus=''){
   const d=$('#dialog')
   d.innerHTML=`<div class="titlebar"><h2>${esc(title)}</h2>${ib('close','close','关闭')}</div><div class="stack dialogbody">${body}</div><div id="modalError" role="alert"></div>${footer?'<div class="foot">'+footer+'</div>':''}`
@@ -152,7 +172,7 @@ function go(next='editor',cid='draft'){
   if(view==='editor'){
     chapter=cid
     if((library.resume?.book!==b.id||library.resume?.chapter!==chapter)&&(library.resume||chapter!=='draft')){
-      library.resume={book:b.id,chapter};save()
+      library.resume={book:b.id,chapter};save(false)
     }
     idx=null;analysis=null;reportTab='issues';undoInfo=null
     sidebar();editor();Desk.editPage()
@@ -499,7 +519,7 @@ function help(){
   <h3>哪些信息可以自动核对？</h3><p>规则适合主语明确的描述，例如“林屿身高一米七”“沈知夏的父亲是医生”“知夏坐在第三排靠窗”。在设定集给人物登记别名，能减少漏报。优先采用生效的时间线变化，其次参考已确认设定和前文。</p>
   <h3>遇到变化怎么办？</h3><p>点击出处查看相邻段落。「定位」会选中原句中的值，「采用前文」只替换该处文字。换座、转职等点「记为变化」，指定生效的章节和段落。临时变化只在当章生效。回忆、角色说谎等可忽略单次差异。未提示不代表情节一致。</p>
   <h3>手动协作与插件</h3><p>到「检索前文」搜索原文，把关键段落用图钉加入资料。打开「续写资料」，写下下一幕要求并选取字符上限，预览后再复制给你使用的 AI。在顶部「模型设置」里选择本机 Ollama、DeepSeek 或兼容接口。开始核对只用离线规则。使用 API 复核前可预览待发送的原文。「全书核对」可一键核对所有章节和非空草稿。桌面版「协作与提案」选「自主读写」后，支持本机插件的 ChatGPT 对话可直接改稿、收录章节、维护设定并保存。可在同一窗口撤回最近的插件修改。</p>
-  <h3>保存与备份</h3><p>文字会保存到本机。建议每次大修前导出 JSON 备份，恢复时会创建一部独立作品。</p>`,btn('close','知道了','','primary'))
+  <h3>保存与备份</h3><p>正文、已确认的变化和忽略记录会自动保存。点左上角「保存」或按 ⌘S / Ctrl+S 可以立即保存。点击核对后看到的临时报告可重新生成。</p><p>${Files.desktop?'作品保存在本机书库。':'作品保存在当前浏览器。清除网站数据可能丢失书稿，换浏览器或换电脑不会自动同步。'}建议每次大修前导出 JSON 备份，恢复时会创建一部独立作品。</p>`,btn('close','知道了','','primary'))
 }
 function chapterDialog(){
   const c=active(),i=b.chapters.indexOf(c)
@@ -531,6 +551,7 @@ async function action(a,v){
   const c=active(),x=analysis?.conflicts.find(x=>x.id===v)
   const target=library.books.find(g=>g.id===v)
   switch(a){
+    case 'saveNow':await saveNow();break
     case 'menu':Desk.toggleSide();break
     case 'close':closeModal();break
     case 'restoreDesk':Desk.reset();break
@@ -675,6 +696,11 @@ $('#dialog').addEventListener('cancel',e=>{if(settingsWrite)e.preventDefault();e
 
 document.addEventListener('keydown',e=>{
   if(e.isComposing)return
+  if(e.ctrlKey!==e.metaKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='s'){
+    e.preventDefault()
+    if(!e.repeat&&!$('#dialog').open)saveNow().catch(showError)
+    return
+  }
   if($('#dialog').open){
     if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type==='text'){
       const ok=$('#dialog .foot .primary')
@@ -728,10 +754,11 @@ async function syncPlugin(){
 async function init(){
   try{
     library=await Files.load()
-    if(!library){const demo=demoBook();library={version:1,active:demo.id,books:[demo]};save()}
+    if(!library){const demo=demoBook();library={version:1,active:demo.id,books:[demo]};save(false)}
     if(library.version!==1||!Array.isArray(library.books)||!library.books.length)throw Error('存档格式无法识别。')
     b=library.books.find(g=>g.id===library.active)||library.books[0]
     if(Files.desktop)setInterval(()=>syncPlugin().catch(showError),1500)
+    $('#saveNow').disabled=false
     const last=library.resume
     go('editor',last?.book===b.id&&b.chapters.some(c=>c.id===last.chapter)?last.chapter:'draft')
   }catch(e){

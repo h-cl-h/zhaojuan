@@ -40,7 +40,7 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
     func applicationDidFinishLaunching(_ notification: Notification) {
         let menu = NSMenu()
         func section(_ name:String) -> NSMenu {
-            let item = NSMenuItem()
+            let item = NSMenuItem(title:name,action:nil,keyEquivalent:"")
             let submenu = NSMenu(title:name)
             item.submenu = submenu
             menu.addItem(item)
@@ -54,7 +54,10 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
         let file = section("作品")
         file.addItem(withTitle:"新建作品",action:#selector(newBook),keyEquivalent:"n").target = self
         file.addItem(withTitle:"导入前文…",action:#selector(importBook),keyEquivalent:"o").target = self
-        file.addItem(withTitle:"备份与恢复…",action:#selector(backup),keyEquivalent:"s").target = self
+        file.addItem(withTitle:"保存作品",action:#selector(saveWork),keyEquivalent:"s").target = self
+        let backupItem=file.addItem(withTitle:"备份与恢复…",action:#selector(backup),keyEquivalent:"s")
+        backupItem.target = self
+        backupItem.keyEquivalentModifierMask = [.command,.shift]
         file.addItem(.separator())
         file.addItem(withTitle:"关闭窗口",action:#selector(NSWindow.performClose(_:)),keyEquivalent:"w")
         let edit = section("编辑")
@@ -104,6 +107,7 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
     }
     @objc func newBook() { command("new") }
     @objc func importBook() { command("import") }
+    @objc func saveWork() { command("saveNow") }
     @objc func backup() { command("backup") }
     @objc func restoreWindows() { command("restoreDesk") }
     @objc func toggleSidebar() { command("menu") }
@@ -203,9 +207,23 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
         NSApp.terminate(nil)
         return false
     }
+    func quitAlert() -> NSAlert {
+        let alert=NSAlert()
+        alert.messageText="退出照卷前要保存吗？"
+        alert.informativeText="已自动保存的内容会保留。直接退出可能丢失尚未保存的更改。"
+        alert.addButton(withTitle:"保存并退出")
+        alert.addButton(withTitle:"取消").keyEquivalent="\u{1b}"
+        alert.addButton(withTitle:"直接退出").hasDestructiveAction=true
+        return alert
+    }
     func applicationShouldTerminate(_ sender:NSApplication)->NSApplication.TerminateReply {
         if !loaded || test {return .terminateNow}
         if pendingQuit {return .terminateLater}
+        switch quitAlert().runModal() {
+        case .alertFirstButtonReturn: break
+        case .alertThirdButtonReturn: return .terminateNow
+        default: return .terminateCancel
+        }
         pendingQuit=true
         web.callAsyncJavaScript("return await window.safeClose()",arguments:[:],in:nil,in:.page) { result in
             var ok=false
@@ -235,6 +253,10 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
     func webView(_ webView:WKWebView,didFinish navigation:WKNavigation!) {
         loaded=true
         guard test else {return}
+        guard quitAlert().buttons.map(\.title)==["保存并退出","取消","直接退出"]
+        else {fail("Missing quit controls")}
+        guard NSApp.mainMenu?.items.compactMap({$0.submenu}).first(where:{$0.title=="作品"})?.item(withTitle:"保存作品")?.keyEquivalent=="s"
+        else {fail("Missing save shortcut")}
         let probe="""
         for(let i=0;i<100&&!document.querySelector('#draft');i++) await new Promise(r=>setTimeout(r,40))
         if(!document.querySelector('#draft'))throw Error(document.body.innerText)
@@ -271,6 +293,8 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
             if(!activeAPI()||JSON.stringify(library).includes('fixture-only'))throw Error('Credential persistence failed')
           }
           if(bridgeTest){b.share=2;save()}
+          await action('saveNow')
+          if(dirty||!document.querySelector('#toast').textContent.includes('已保存到本机'))throw Error('Manual save failed')
           if(!await window.safeClose())throw Error('Save failed')
         }else{
           if(document.querySelectorAll('.issue').length!==1)throw Error('Read-back failed')

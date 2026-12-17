@@ -271,7 +271,7 @@ const inactive={provider:'ollama',apiProfileId:undefined,remoteBase:undefined,re
 async function commitSettings(changes){
   const before=Object.fromEntries(Object.keys(changes).map(k=>[k,library[k]]))
   Object.assign(library,changes)
-  save()
+  save(false)
   if(!await flush()){
     Object.assign(library,before)
     status()

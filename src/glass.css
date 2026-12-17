@@ -169,3 +169,10 @@ dialog::backdrop{background:#243a2e2a;-webkit-backdrop-filter:blur(5px);backdrop
   #menu{padding-inline:3px}
 }
 @media(prefers-reduced-transparency:reduce){#side,.window,dialog{background:#f9faf6;-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+#saveNow{flex:none;height:32px;padding:0 9px;gap:5px;border-radius:9px;color:#275e4f;background:#fbfffc80;border:1px solid #2c635224;font-size:13px}
+#saveNow:hover{background:#fff;box-shadow:var(--glass-line)}
+@media(max-width:650px){
+  #saveNow{width:32px;padding:0}
+  #saveNow span{display:none}
+}
