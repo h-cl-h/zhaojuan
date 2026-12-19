@@ -415,16 +415,176 @@ dialog::backdrop{background:#243a2e2a;-webkit-backdrop-filter:blur(5px);backdrop
   #saveNow{width:32px;padding:0}
   #saveNow span{display:none}
 }
+
+/* 开始页与写作桌面各自滚动。 */
+#startPage{height:100vh;height:100dvh;overflow:auto;background:linear-gradient(158deg,#edf2ea00,#fffcf8aa 56%,#f4f1e8)}
+.homeWrap{width:min(1000px,89%);min-height:100%;margin:auto;display:flex;flex-direction:column}
+.homeTop,.homeFoot,.homeShelf,#homeLogo,#homeLinks,#homeActions,#homeStatus,.bookName,.bookContinue,#homeLinks a{display:flex;align-items:center}
+.homeTop,.homeFoot,.homeShelf{justify-content:space-between}
+.homeTop{height:88px;border-bottom:1px solid #3453441c}
+#homeLogo{gap:11px;font:700 25px/1 var(--serif);letter-spacing:3px}
+#homeLogo svg{width:36px;height:36px}
+#homeLinks{gap:16px}
+#homeLinks a,#homeLinks button{font-size:14px;gap:7px;color:#516e61;text-decoration:none}
+#homeLinks a:hover{color:var(--green);text-decoration:underline}
+.homeHero{position:relative;isolation:isolate;padding:clamp(40px,8vh,85px) 0;overflow:hidden}
+.homeHero h1{font-size:clamp(32px,4vw,42px);letter-spacing:.08em;margin-bottom:24px}
+.homeArt{position:absolute;z-index:-1;inset:0;pointer-events:none;
+  --fade:linear-gradient(to right,transparent 38%,black 55%,black 89%,transparent);
+  -webkit-mask-image:var(--fade);mask-image:var(--fade)}
+.homeArt svg{position:absolute;width:80%;right:-7%;bottom:18%}
+#homeActions{gap:12px}
+#homeActions button{height:44px;border-radius:12px;padding:0 18px;font-size:15px}
+#homeActions .primary{background:linear-gradient(148deg,#377863,#225846);border-color:#18493277;box-shadow:inset 0 1px 1px #fff5,0 4px 9px #173c301a}
+#homeActions .primary:hover{background:#194b3d}
+#homeActions .secondary{background:#ffffffbb;border-color:#4569522e;box-shadow:0 3px 8px #35493808,var(--glass-line)}
+#homeActions .secondary:hover{background:white;border-color:#87aa99}
+.homeShelf{gap:10px;margin:6px 0 17px}
+.homeShelf h2{font-size:20px;letter-spacing:.04em;white-space:nowrap}
+#homeCount{font:500 14px/1.5 -apple-system,sans-serif;color:#708077;letter-spacing:0}
+#homeFind{width:min(230px,48%)}
+#homeSearch{padding-block:7px;border-radius:12px;background:#ffffff91}
+#homeBooks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;padding-bottom:38px}
+.homeBook,.homeEmpty{border-radius:18px;background:#ffffffa8;border:1px solid #48695521;box-shadow:var(--glass-line),0 5px 13px #29403106}
+.homeBook{padding:18px 22px;gap:18px;text-align:left;min-width:0;font-weight:400}
+.homeBook:hover{background:#fff;color:inherit;border-color:#76a38f;box-shadow:0 6px 22px #4056430e}
+.homeEmpty{grid-column:1/-1;text-align:center;color:#60776c;padding:42px}
+.homeCurrent{grid-column:1/-1;gap:26px;padding:26px 32px;background:linear-gradient(110deg,#ffffffe6,#ffffff94)}
+.bookText{flex:1;min-width:0}
+.bookName{gap:10px}
+.bookName strong{font:700 20px/1.4 var(--serif)}
+.homeCurrent .bookName strong{font-size:25px}
+.bookName span{font-size:12px;color:#526857;border:1px solid #56796d1f;background:#edf2e9;border-radius:6px;padding:2px 7px}
+.bookChapter{margin-top:7px;font-size:13px;color:#466458}
+.homeCurrent .bookChapter{margin-top:10px;font-size:15px}
+.bookChapter svg{display:inline;vertical-align:-2px;margin-right:7px}
+.bookMeta{margin-top:6px;font-size:12px;color:#6b7d74}
+.homeCurrent .bookMeta{font-size:13px}
+.bookContinue{gap:10px;color:var(--green);font-weight:500}
+.homeCurrent .bookContinue{border-radius:10px;background:#e6f0e9;padding:11px 18px}
+.homeCurrent:hover .bookContinue{background:#d7e9dd}
+.bookCover{position:relative;display:block;flex:none;width:59px;border-radius:3px 6px 6px 3px;overflow:hidden;color:#32655f;background:linear-gradient(150deg,currentColor,#99b7ae);box-shadow:0 1px 0 #fffff9,0 2px 0 #c4c5b8,0 3px 0 #fffff9,0 4px 0 currentColor,0 7px 8px #162d2821}
+.homeCurrent .bookCover{width:80px}
+.bookCover svg{width:100%}
+.bookCover:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0002,transparent 3%,#fff3 6%,#0002 9%,transparent 12%)}
+.cover1{color:#566481;background:linear-gradient(145deg,currentColor,#adbbce)}
+.cover2{color:#8b5745;background:linear-gradient(145deg,currentColor,#d7b995)}
+.cover3{color:#706080;background:linear-gradient(145deg,currentColor,#b2acc8)}
+.cover4{color:#636e41;background:linear-gradient(145deg,currentColor,#bec6a0)}
+.homeFoot{margin-top:auto;gap:10px;padding:20px 0 26px;border-top:1px solid #3453441c;font-size:12px;color:#6c7d75}
+#homeStatus{gap:6px}
+#homeVersion{white-space:nowrap}
+#homeButton{flex:none}
+@media(max-width:900px){
+  .homeArt{--fade:linear-gradient(to right,transparent 50%,black 65%,black 89%,transparent)}
+  .homeArt svg{width:84%;right:-19%;bottom:26%}
+  #homeActions button{padding-inline:12px;font-size:14px}
+  #homeActions{gap:9px}
+  #homeBooks{grid-template-columns:minmax(0,1fr)}
+  .homeCurrent{padding:22px;gap:19px}
+}
+@media(max-width:650px){
+  .homeWrap{width:91%}
+  .homeTop{height:69px}
+  #homeLogo{font-size:21px;gap:7px;letter-spacing:2px}
+  #homeLogo svg{width:30px;height:30px}
+  #homeLinks{gap:10px}
+  #homeLinks button,#homeLinks a{font-size:12px;padding:0;gap:4px}
+  .homeHero{padding:43px 0 36px}
+  .homeHero h1{font-size:30px;margin-bottom:30px}
+  .homeArt{--fade:linear-gradient(to right,transparent 36%,black 51%,black 87%,transparent)}
+  .homeArt svg{bottom:89px;right:max(-33%,-115px);width:min(130%,510px)}
+  #homeActions{gap:7px}
+  #homeActions button{flex:1;gap:5px;font-size:13px;padding:0;height:41px;border-radius:10px}
+  .homeShelf h2{font-size:17px}
+  #homeSearch{font-size:13px}
+  .homeBook{padding:16px 13px;gap:12px;border-radius:14px}
+  .bookName{gap:6px}
+  .bookName strong,.homeCurrent .bookName strong{font-size:18px}
+  .bookName span{padding:1px 5px}
+  .homeCurrent .bookChapter,.bookChapter{font-size:13px;margin-top:5px}
+  .homeCurrent .bookMeta,.bookMeta{font-size:11px}
+  .homeCurrent .bookCover,.bookCover{width:53px}
+  .homeCurrent .bookContinue{font-size:0;gap:0;padding:6px}
+  .homeFoot{font-size:11px}
+}
+@media(max-width:520px){header #heading{display:none}}
+@media(max-width:355px){
+  header .row,#actions{gap:2px}
+  .homeHero h1{font-size:26px}
+  #homeActions button{gap:3px;font-size:12px}
+  #homeLinks a svg{display:none}
+}
 </style>
 </head>
 <body>
-<div id="app">
+<section id="startPage" aria-label="开始页" hidden></section>
+<template id="startTemplate">
+  <div class="homeWrap">
+    <div class="homeTop"><div id="homeLogo"></div><div id="homeLinks"></div></div>
+    <div class="homeHero">
+      <div class="homeArt" aria-hidden="true"><svg viewBox="0 0 660 128" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1">
+   <stop stop-color="#fffef5" stop-opacity="0"/><stop offset=".74" stop-color="#f2ead3" stop-opacity=".46"/><stop offset="1" stop-color="#ecdfbf" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="fog"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".28" stop-color="#fff"/><stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <mask id="f"><rect width="660" height="128" fill="url(#fog)"/></mask>
+  <linearGradient id="shore" x2="0" y2="1"><stop stop-color="#698e84"/><stop offset="1" stop-color="#8ba598" stop-opacity="0"/></linearGradient>
+  <path id="tree" d="M0 0l-1-9 -6 2 4-4 -4 1 5-7 -3 1 4-8 -2 1 3-10 3 10 -2-1 4 8 -3-1 4 6 -3-1 4 5 -6-2v9z"/>
+ </defs>
+ <g mask="url(#f)">
+  <path fill="url(#sky)" d="M0 0h660v116H0z"/>
+  <circle fill="#e8ab72" cx="260" cy="58" r="23" opacity=".76"/>
+  <g fill="#f8f8f3" opacity=".86"><path d="M204 54l40-1 15 2-42 1zM272 65l33-2 27 3-72 1zM208 68l57 1-41 2z"/></g>
+  <path fill="#aec3b8" opacity=".35" d="M-11 58l82 10 27-5 45 8 24-1 34 8 50 9 17-4 21-4 7 1 27-6 22-2 17-9 37 4 18-12 21-5 25 5 35-8 24 10 72-20 91 35v33H0z"/>
+  <path fill="#98b0a3" opacity=".52" d="M0 57l36-6 26 7 21 1 32 15 13 1 12 4 26-1 23 4 10 5 17 1 16 4 40 6 71 2 92-30 30 7 38-9 70 7 44-8 90 12v24H0z"/>
+  <path fill="#f7f7ef" d="M0 99l185-3 47-1 26 2 58-1 42-3 179 6 131 2v30H0z"/>
+  <g stroke="#749d92" stroke-width=".9" opacity=".45"><path d="M28 103h168m-120 6h153m45-8h114m-75 3h67m-84 5h56m-137 5h66m33 0h120m-341 3h109m121 4h164m-285-1h81m-32-20h46m-50 4h31m53 3h-23m9 10h20m-55 8h83"/></g>
+  <g stroke="#dca466" stroke-width="1.3" opacity=".63"><path d="M249 99h27m-31 4h24m-19 3h28m-23 4h22m-26 2h17m-13 5h16m-11 4h9"/></g>
+  <path fill="url(#shore)" d="M313 100l17-6 9-4 15-1 8-6 9 2 14-7 28 3 24-11 13 2 20-7 18 1 23 4 41-12 50 1 35-13 52 1v81H410l-36-21z"/>
+  <g fill="#53776b" opacity=".79"><use href="#tree" transform="translate(359 91) scale(.46)"/><use href="#tree" transform="translate(367 88) scale(.58)"/><use href="#tree" transform="translate(451 83) scale(.83)"/><use href="#tree" transform="translate(462 83) scale(1.1)"/><use href="#tree" transform="translate(476 80) scale(.65)"/><use href="#tree" transform="translate(493 78) scale(1.25)"/><use href="#tree" transform="translate(502 76) scale(.85)"/><use href="#tree" transform="translate(513 80) scale(1.6)"/></g>
+  <g stroke="#516f64" stroke-width="1" stroke-linejoin="round">
+   <path fill="#fffae7" d="M390 79l4-38h11l5 38z"/><path fill="#ccd2bd" stroke="none" d="M401 42l1 35h7l-5-35z"/>
+   <path fill="#46675e" d="M389 39h21l-4 4h-13zM391 31l8-5 9 5z"/><path fill="#e6bc73" d="M394 32h11v7h-11z"/>
+   <path fill="none" d="M399 26v-5m0 11v7m-9 0v-4h19v4m-12 10v4m0 6v4m0 6v8"/>
+   <path fill="#fdf4d7" d="M408 82V68l9-8 11 9v12z"/><path fill="#a87052" d="M418 61h15l10 9h-16z"/><path fill="#bccabb" d="M428 70h13v10h-13z"/>
+   <path d="M417 81v-8m-4-4v3m20 1v4m5-4v4" stroke-width="2"/>
+  </g>
+  <path fill="url(#shore)" d="M331 102l7-7 11 1 8-7 10 1 12-11 21-4 17 6 20-3 21 2 34-14 69 12 62-2 88 40-10 10H476l-44-10-33-8-37-2z"/>
+  <g fill="#587b6e"><path d="M65 105L0 107V73l37 6 50 2 30 12 28 3 27 6-57-1z" opacity=".68"/><path d="M294 91l10-1-3 3h-6zM301 77v12h-6zM302 82l3 7h-3zM181 94h16l-5 3h-8z"/></g>
+  <g stroke="#597369" stroke-width="1.5" stroke-linecap="round" fill="none"><path d="M304 43q6 0 9 4 0-5 8-9m-42-15q5 1 7 4 1-4 6-5m37 9q4 0 6 3 1-4 5-5M203 42q4 0 6 3 0-3 4-5"/></g>
+ </g>
+</svg>
+</div>
+      <h1>开始写作</h1>
+      <div id="homeActions"></div>
+    </div>
+    <div class="homeShelf">
+      <h2>我的作品 <span id="homeCount"></span></h2>
+      <div id="homeFind"></div>
+    </div>
+    <div id="homeBooks"></div>
+    <div class="homeFoot"><span id="homeStatus" role="status"></span><span id="homeVersion"></span></div>
+  </div>
+</template>
+<template id="coverArt">
+  <svg viewBox="0 0 80 108" fill="none">
+    <circle fill="#f8d399" cx="50" cy="33" r="9"/>
+    <path fill="#fff5d8" opacity=".4" d="M0 57l12 3 17-9 11 4 14-7 26 8v40H0z"/>
+    <path fill="#fff5d8" opacity=".55" d="M0 55l20 2 15 8 21-6 24-9v35H0z"/>
+    <path fill="currentColor" d="M0 60l17 4 9 6 12 2 17-5 25-2v43H0z"/>
+    <path stroke="#fff5d8" opacity=".75" d="M30 78h33m-43 4h14m14 0h21m-32 5h13m-9 5h6M24 36q4 0 5 3 1-3 5-4m-2-6q3 0 4 2 1-2 3-3"/>
+  </svg>
+</template>
+<div id="app" hidden>
   <aside id="side" aria-label="导航和章节目录" hidden></aside>
   <div id="shade" data-act="menu" hidden></div>
   <main>
     <header>
       <div class="row">
         <button id="menu" data-act="menu" class="icon" aria-controls="side" aria-label="展开侧边栏" aria-expanded="false"></button>
+        <button id="homeButton" data-act="home" class="icon" title="返回开始页" aria-label="返回开始页"></button>
         <button id="saveNow" data-act="saveNow" class="ghost" title="保存作品（⌘ / Ctrl + S）" aria-label="保存作品" aria-keyshortcuts="Meta+S Control+S" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M4 3h12l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM7 3v6h9V3M7 21v-8h10v8"/></svg><span>保存</span></button>
         <h1 id="heading"></h1><span id="subtitle"></span>
       </div>
@@ -440,7 +600,7 @@ dialog::backdrop{background:#243a2e2a;-webkit-backdrop-filter:blur(5px);backdrop
 <!--PORTABLE-->
 <!--HOSTED-->
 <script>const SITE_URL="https://github.com/h-cl-h/zhaojuan"</script>
-<script>const APP_VERSION="3.0.3"</script>
+<script>const APP_VERSION="3.0.4"</script>
 <script>// 细节只作为待查证据。逐章更新索引，试读一段草稿时绝不回写前文。
 const StoryDetails=(()=>{
   const create=()=>({prefixes:new Map(),places:new Map(),facts:new Map(),counts:new Map(),patterns:new Map()})
@@ -2399,7 +2559,7 @@ const Desk=(()=>{
     document.addEventListener('pointermove',move)
     for(const event of ['pointercancel','pointerup','lostpointercapture'])document.addEventListener(event,end)
     document.addEventListener('keydown',e=>{
-      if(e.key!=='Escape'||$('#dialog').open||e.isComposing)return
+      if(e.key!=='Escape'||$('#dialog').open||e.isComposing||StartPage.visible())return
       if(!$('#shade').hidden){closeDrawer();$('#menu').focus();return}
       if(zoom)maximize(zoom)
       else if(isTool(top)||top==='notes')hide(top)
@@ -2784,9 +2944,93 @@ const Cowrite=(()=>{
 })()
 </script>
 <script>'use strict'
+const StartPage=(()=>{
+  const visible=()=>!$('#startPage').hidden
+  // 兼容旧书库的单个断点。阅读位置独立于作品，避免更改插件的作品修订号。
+  function position(book){
+    const last=library.resume?.book===book.id?library.resume:library.recent?.find(r=>r.book===book.id)
+    return last&&book.chapters.some(c=>c.id===last.chapter)?last.chapter:'draft'
+  }
+  function remember(){
+    const last=library.resume
+    if(last?.book===b.id&&last.chapter===chapter)return
+    if(last&&last.book!==b.id){
+      const ids=new Set(library.books.map(g=>g.id))
+      const previous=[last,...(library.recent||[])]
+      library.recent=previous.filter(r=>r.book!==b.id&&ids.has(r.book))
+    }
+    library.resume={book:b.id,chapter}
+    save(false)
+  }
+  function show(){
+    Desk.closeDrawer()
+    const root=$('#startPage')
+    $('#app').hidden=true
+    root.replaceChildren($('#startTemplate').content.cloneNode(true))
+    root.hidden=false
+    root.scrollTop=0
+    $('#homeLogo').innerHTML=logo+'照卷'
+    $('#homeLinks').innerHTML=(Files.hosted?'<a href="/downloads" target="_blank" rel="noopener">'+icon('download',16)+'插件与下载</a>':'')+btn('help','使用帮助','help','ghost')
+    $('#homeActions').innerHTML=btn('new','新建作品','plus','primary')+btn('homeImport','导入书稿','upload')+btn('restore','恢复备份','backup')
+    $('#homeFind').innerHTML=searchbox('homeSearch','搜索作品')
+    $('#homeVersion').textContent='照卷 '+APP_VERSION
+    status()
+    refresh()
+  }
+  function hide(){
+    if(!visible())return
+    $('#startPage').hidden=true
+    $('#startPage').replaceChildren()
+    $('#app').hidden=false
+  }
+  function open(book){
+    if(!book)return
+    if(book!==b)use(book)
+    else if(!$('#draft'))go('editor',position(book))
+    else{hide();Desk.editPage()}
+  }
+  function entry(book,where,shade){
+    const current=book===b
+    const c=book.chapters.find(ch=>ch.id===where)||book.draft
+    const title=c.title||(c===book.draft?'未命名草稿':'未命名章节')
+    const count=book.chapters.length+' 章前文'
+    const total=current?format(book.chapters.reduce((n,ch)=>n+L.count(ch.body),L.count(book.draft.body)))+' 字 · ':''
+    const label=book.demo?'打开示例':current?'继续写作':'打开'
+    return '<button class="homeBook'+(current?' homeCurrent':'')+'" data-act="homeOpen" data-v="'+esc(book.id)+'">'+
+      '<span class="bookCover cover'+shade+'" aria-hidden="true">'+$('#coverArt').innerHTML+'</span>'+
+      '<span class="bookText"><span class="bookName"><strong class="clip" title="'+esc(book.name)+'">'+esc(book.name)+'</strong>'+(book.demo?'<span>示例</span>':'')+'</span>'+
+      '<span class="bookChapter clip">'+icon(c===book.draft?'edit':'book',14)+esc(title)+'</span>'+
+      '<span class="bookMeta clip">'+total+count+' · '+book.cards.length+' 条设定</span></span>'+
+      '<span class="bookContinue">'+(current?label:'')+icon('arrow',17)+'</span></button>'
+  }
+  function refresh(){
+    if(!visible())return
+    const search=$('#homeSearch')
+    const recent=new Map((library.recent||[]).map((r,i)=>[r.book,{order:i,chapter:r.chapter}]))
+    // 只在书库更新时统计字数，输入搜索词时只查书名。封面配色按建书顺序轮换。
+    const entries=library.books.map((book,i)=>{
+      const last=recent.get(book.id)
+      const order=book===b?-1:(last?.order??recent.size+library.books.length-i)
+      const html=entry(book,book===b?chapter:last?.chapter,book.demo?0:1+i%4)
+      return {name:book.name.toLowerCase(),order,html}
+    }).sort((a,b)=>a.order-b.order)
+    function filter(){
+      const q=search.value.trim().toLowerCase()
+      const books=entries.filter(g=>g.name.includes(q))
+      $('#homeCount').textContent=books.length
+      $('#homeBooks').innerHTML=books.map(g=>g.html).join('')||'<p class="homeEmpty">没有找到匹配的作品</p>'
+    }
+    search.oninput=filter
+    filter()
+  }
+  return {show,hide,open,refresh,visible,position,remember}
+})()
+</script>
+<script>'use strict'
 const $=s=>document.querySelector(s), L=Lens
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const icons={
+  home:'M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z',
   time:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 6v6l4 2',
   magic:'M10 3q0 8-8 9 8 0 8 9 0-9 8-9-8-1-8-9zM19 2v6m-3-3h6m-2 11v5m-3-2.5h6',
   book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
@@ -2850,6 +3094,11 @@ const showError=e=>{
 }
 function status(){
   const s=failed?'保存失败，请立即备份':dirty?'正在保存':Files.desktop?'已保存到本机':'已保存到浏览器'
+  if($('#homeStatus')){
+    const text=failed||dirty?s:Files.desktop?'书稿保存在本机':'书稿保存在当前浏览器'
+    const access=Files.desktop&&b?.share?' · 插件'+(b.share===3?'自主读写':b.share===2?'可投递':'只读'):''
+    $('#homeStatus').innerHTML=icon(failed?'alert':'lock',14)+text+access
+  }
   if($('#saveState'))$('#saveState').innerHTML=icon(failed?'alert':dirty?'more':'tick',14)+s
   if($('#local'))$('#local').innerHTML=icon(failed?'alert':'lock',13)+(failed?s:Files.hosted?(library&&isCloud()?'浏览器存储 · API 按需调用':'书稿仅存此浏览器'):Files.desktop&&b?.share?'插件访问 · '+(b.share===3?'自主读写':b.share===2?'可投递':'只读'):library&&isCloud()?'本机存储 · API 按需调用':'本机存储 · 离线运行')
 }
@@ -2955,13 +3204,12 @@ function sidebar(){
 const toolViews={review:reviewPage,cards,search:searchPage,pack:packPage,timeline:timelinePage,ai:aiPage}
 function go(next='editor',cid='draft'){
   Desk.closeDrawer();closeModal()
+  StartPage.hide()
   Desk.changeBook()
   view=next
   if(view==='editor'){
     chapter=cid
-    if((library.resume?.book!==b.id||library.resume?.chapter!==chapter)&&(library.resume||chapter!=='draft')){
-      library.resume={book:b.id,chapter};save(false)
-    }
+    StartPage.remember()
     idx=null;analysis=null;reportTab='issues';undoInfo=null
     sidebar();editor();Desk.editPage()
   }else{
@@ -3248,14 +3496,16 @@ function preview(){
   $('#packTip').textContent='引用 '+info.count+' 段原文'+(info.cut?' · 已按上限节选':'')
   return info.text
 }
-function importForm(){
+function importForm(asNew=false){
   importList=[]
-  modal('导入前文',`<button class="drop" data-act="choose" id="drop">${icon('upload',23)}选择或拖入文件<small>TXT、Markdown、DOCX · 可多选</small></button>
+  const name=asNew?input('importName','作品名','选择文件后自动填写，可修改','',70):''
+  const hint=asNew?'将创建独立作品，已有作品不会被改动。':'将追加到《'+esc(b.name)+'》末尾。原有章节和新稿会保留。'
+  modal(asNew?'导入书稿':'导入前文',name+`<button class="drop" data-act="choose" id="drop">${icon('upload',23)}选择或拖入文件<small>TXT、Markdown、DOCX · 可多选</small></button>
   <div id="selected" class="muted" hidden></div>
   ${input('importTitle','也可以粘贴正文','未分章时使用的标题')}
   <textarea rows="5" id="paste" placeholder="第一章　海风转向&#10;在这里粘贴已有的章节……" aria-label="粘贴前文"></textarea>
   <label class="check"><input type="checkbox" checked id="auto">按独立的章节标题自动分章</label>
-  <div id="summary" class="subtle">将追加到《${esc(b.name)}》末尾。原有章节和新稿会保留。</div><div id="pre" class="preview"></div>`,submit('doImport','确认导入'))
+  <div id="summary" class="subtle">${hint}</div><div id="pre" class="preview"></div>`,submit('doImport','确认导入'))
   for(const id of ['#paste','#importTitle','#auto'])$(id).oninput=previewImport
   const drop=$('#drop')
   drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')}
@@ -3265,31 +3515,38 @@ function importForm(){
 async function readImport(files){
   if(!files.length)return
   const target=$('#selected')
+  if(!target)return
   target.hidden=false;target.textContent='正在读取…'
   try{
     const items=[]
     for(const f of [...files].sort((a,b)=>a.name.localeCompare(b.name,'zh-CN',{numeric:true})))items.push(await Files.read(f))
     if(target!==$('#selected'))return
     importList=items
+    const name=$('#importName')
+    if(name&&!name.value.trim())name.value=items[0].title.slice(0,70)
     target.textContent=items.map(f=>f.title).join('、')
     $('#modalError').textContent=''
     previewImport()
-  }catch(e){target.textContent='读取失败，请重新选择。';importList=[];previewImport();throw e}
+  }catch(e){
+    if(target!==$('#selected'))return
+    target.textContent='读取失败，请重新选择。';importList=[];previewImport();throw e
+  }
 }
 function previewImport(){
-  const imported=[...importList,{title:$('#importTitle').value.trim()||'第'+(b.chapters.length+1)+'章',body:$('#paste').value}].flatMap(f=>L.split(f.body,f.title,$('#auto').checked))
-  const seen=new Set(b.chapters.map(c=>c.body.trim()))
+  const asNew=!!$('#importName'),prior=asNew?[]:b.chapters
+  const imported=[...importList,{title:$('#importTitle').value.trim()||'第'+(prior.length+1)+'章',body:$('#paste').value}].flatMap(f=>L.split(f.body,f.title,$('#auto').checked))
+  const seen=new Set(prior.map(c=>c.body.trim()))
   const out=imported.filter(c=>{if(!c.body.trim()||seen.has(c.body.trim()))return false;seen.add(c.body.trim());return true})
   const skip=imported.length-out.length
-  $('#summary').textContent='准备追加 '+out.length+' 章，共 '+format(out.reduce((n,c)=>n+L.count(c.body),0))+' 字'+(skip?'，跳过 '+skip+' 个空章或完全重复的章节':'')
+  $('#summary').textContent=(asNew?'将创建独立作品，导入 ':'准备追加 ')+out.length+' 章，共 '+format(out.reduce((n,c)=>n+L.count(c.body),0))+' 字'+(skip?'，跳过 '+skip+' 个空章或完全重复的章节':'')
   $('#pre').innerHTML=out.slice(0,100).map(c=>'<div class="row"><span class="grow clip">'+esc(c.title)+'</span><span class="muted">'+format(L.count(c.body))+' 字</span></div>').join('')+(out.length>100?'仅预览前 100 章':'')
   return out
 }
 function projects(){
   modal('我的作品',library.books.map(g=>`<div class="between"><div class="grow"><strong class="clip">${esc(g.name)} ${g.demo?'· 示例':''}</strong><small>${g.chapters.length} 章 · ${g.cards.length} 条设定</small></div>${g===b?'<span class="pill">当前作品</span>':btn('switch','打开','','secondary',g.id)}${ib('rename','edit','重命名',g.id)}${library.books.length>1?ib('deleteBook','del','删除作品',g.id):''}</div>`).join(''),btn('restore','从备份导入','backup','link')+btn('new','新建作品','plus','primary'))
 }
-function use(book){
-  b=book;library.active=b.id;save();query='';cardMode='manual';invalidate();go()
+function use(book,cid=StartPage.position(book)){
+  b=book;library.active=b.id;save();query='';cardMode='manual';invalidate();go('editor',cid)
 }
 function backup(){
   modal('备份与恢复','<p>当前作品《'+esc(b.name)+'》有 '+b.chapters.length+' 章前文、'+b.cards.length+' 条已确认设定。JSON 备份还保留新稿、忽略记录、便签、写作对话和未发送的要求。</p>'+
@@ -3335,7 +3592,7 @@ function help(){
   ${Files.hosted?'<a class="webBtn" href="/downloads" target="_blank" rel="noopener">插件与下载</a>':''}</section>
   <h3>写作窗口</h3><p>拖动窗口标题栏可以自由摆放，拉动边缘或角落调整大小。双击标题栏放大或还原，拖动两栏之间的缝隙可同时调节宽度，按住 Option 或 Alt 拖动标题栏可暂时关闭吸附。点左上角按钮可收起或展开侧边栏。点顶部「恢复默认窗口」即可关闭浮窗并恢复默认布局，当前章节、便签和 AI 写作内容都会保留。Mac 版也可从「窗口」菜单操作。</p>
   <h3>AI 写作</h3><p>在「模型设置」选好本机 Ollama 或保存的 API，点击左侧「AI 写作」，就能在右栏续写、构思或提问。润色前请选中正文。点向上箭头预览并确认发送，选用满意的回复后才会写入正文。点「返回核对」可继续查前文。便签和写作对话随作品保存及备份。</p>
-  <h3>第一次使用</h3><p>在目录底部点击「新建作品」，再从左侧导入已有章节。手稿较长时，建议先整理成独立的章节标题，例如“第三章 海边”。单击章名可以编辑、调整顺序，核对时只对照排在它前面的章节。</p>
+  <h3>第一次使用</h3><p>从开始页新建作品、导入书稿或恢复备份。点击作品可回到上次打开的章节，点编辑器左上角的小房子返回开始页。在开始页导入会创建独立作品，在编辑器中「导入前文」会追加到当前作品。手稿较长时，建议先整理成独立的章节标题，例如“第三章 海边”。单击章名可以编辑、调整顺序，核对时只对照排在它前面的章节。</p>
   <h3>哪些信息可以自动核对？</h3><p>规则适合主语明确的描述，例如“林屿身高一米七”“沈知夏的父亲是医生”“知夏坐在第三排靠窗”。在设定集给人物登记别名，能减少漏报。优先采用生效的时间线变化，其次参考已确认设定和前文。</p>
   <h3>「隐含疑点」是什么意思？</h3><p>例如前文说海岛从来不下雪，后文却提到在岛上堆雪人。照卷会离线对照地点、人物和动作，标出可能缺少解释的地方。点击出处查看前文，点「定位」查看本句。如果已有合理解释，可以点「忽略」。这类疑点不会提供一键替换。</p><p>在全书核对中点「细节疑点」，可以单看身体标记、物件字样、交接、相对方位和专名写法。两处方位合起来才有疑点时，点「另见」可查第二处依据。再次点击筛选按钮可看全部。</p>
   <h3>遇到变化怎么办？</h3><p>点击出处查看相邻段落。「定位」会选中原句中的值，「采用前文」只替换该处文字。换座、转职等点「记为变化」，指定生效的章节和段落。临时变化只在当章生效。回忆、角色说谎等可忽略单次差异。未提示不代表情节一致。</p>
@@ -3384,9 +3641,14 @@ async function action(a,v){
   const target=library.books.find(g=>g.id===v)
   switch(a){
     case 'saveNow':await saveNow();break
-    case 'menu':Desk.toggleSide();break
+    case 'home':
+      if(!StartPage.visible()&&(!dirty||await flush()))StartPage.show()
+      break
+    case 'homeOpen':StartPage.open(target);break
+    case 'homeImport':importForm(true);break
+    case 'menu':if(!StartPage.visible())Desk.toggleSide();break
     case 'close':closeModal();break
-    case 'restoreDesk':Desk.reset();break
+    case 'restoreDesk':if(!StartPage.visible())Desk.reset();break
     case 'showReport':Desk.raise('report');break
     case 'showWin':if(v==='compose')Desk.editPage(v);else Desk.raise(v);break
     case 'closeWin':Desk.hide(v);break
@@ -3453,14 +3715,20 @@ async function action(a,v){
       const [cid,start,len]=v.split(',');go('editor',cid);locate({start:+start,end:+start+ +len});break
     }
     case 'moreResults':{const start=pageSize;pageSize+=50;drawHits(start);break}
-    case 'import':importForm();break
+    case 'import':importForm(StartPage.visible());break
     case 'choose':chooseFile(false);break
     case 'readDraft':chooseFile(true);break
     case 'doImport':{
       const chapters=previewImport()
       if(!chapters.length)throw Error('请先加入有正文且不重复的章节。')
-      for(const f of chapters)b.chapters.push({...f,id:L.uid(),ignored:[]})
-      invalidate();save();go();notify('已导入 '+chapters.length+' 章前文');break
+      const name=$('#importName')
+      const book=name?project(name.value.trim()||'未命名作品'):b
+      for(const f of chapters)book.chapters.push({...f,id:L.uid(),ignored:[]})
+      if(name){
+        library.books.push(book)
+        use(book,book.chapters[0].id)
+      }else{invalidate();save();go()}
+      notify('已导入 '+chapters.length+' 章前文');break
     }
     case 'archive':{
       if(!c.body.trim())throw Error('请先输入新稿。')
@@ -3550,6 +3818,10 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('dragover',e=>e.preventDefault())
 window.addEventListener('drop',e=>e.preventDefault())
 function redrawBook(){
+  if(StartPage.visible()){
+    StartPage.refresh()
+    if(!$('#draft'))return
+  }
   const focus=document.activeElement,position=focus?.selectionStart,scroll=$('#draft').scrollTop
   invalidate();undoInfo=null
   if(chapter!=='draft'&&active()===b.draft)chapter='draft'
@@ -3596,10 +3868,13 @@ async function init(){
     b=library.books.find(g=>g.id===library.active)||library.books[0]
     if(Files.desktop)setInterval(()=>syncPlugin().catch(showError),1500)
     $('#saveNow').disabled=false
-    const last=library.resume
-    go('editor',last?.book===b.id&&b.chapters.some(c=>c.id===last.chapter)?last.chapter:'draft')
+    $('#homeButton').innerHTML=icon('home',18)
+    chapter=StartPage.position(b)
+    library.resume??={book:b.id,chapter}
+    StartPage.show()
   }catch(e){
     locked=true;clearTimeout(timer)
+    $('#startPage').hidden=true;$('#app').hidden=false
     $('#app').innerHTML=empty('alert','无法读取本机存档','已暂停写入以保护已有数据。请检查存储权限后重新打开。<br>'+esc(e.message||e))
   }
 }

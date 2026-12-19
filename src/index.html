@@ -6,16 +6,44 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>照卷 · 小说写作助手</title>
 <style>/*STYLE*/
-/*GLASS*/</style>
+/*GLASS*/
+/*HOME_STYLE*/</style>
 </head>
 <body>
-<div id="app">
+<section id="startPage" aria-label="开始页" hidden></section>
+<template id="startTemplate">
+  <div class="homeWrap">
+    <div class="homeTop"><div id="homeLogo"></div><div id="homeLinks"></div></div>
+    <div class="homeHero">
+      <div class="homeArt" aria-hidden="true"><!--HOME_SCENE--></div>
+      <h1>开始写作</h1>
+      <div id="homeActions"></div>
+    </div>
+    <div class="homeShelf">
+      <h2>我的作品 <span id="homeCount"></span></h2>
+      <div id="homeFind"></div>
+    </div>
+    <div id="homeBooks"></div>
+    <div class="homeFoot"><span id="homeStatus" role="status"></span><span id="homeVersion"></span></div>
+  </div>
+</template>
+<template id="coverArt">
+  <svg viewBox="0 0 80 108" fill="none">
+    <circle fill="#f8d399" cx="50" cy="33" r="9"/>
+    <path fill="#fff5d8" opacity=".4" d="M0 57l12 3 17-9 11 4 14-7 26 8v40H0z"/>
+    <path fill="#fff5d8" opacity=".55" d="M0 55l20 2 15 8 21-6 24-9v35H0z"/>
+    <path fill="currentColor" d="M0 60l17 4 9 6 12 2 17-5 25-2v43H0z"/>
+    <path stroke="#fff5d8" opacity=".75" d="M30 78h33m-43 4h14m14 0h21m-32 5h13m-9 5h6M24 36q4 0 5 3 1-3 5-4m-2-6q3 0 4 2 1-2 3-3"/>
+  </svg>
+</template>
+<div id="app" hidden>
   <aside id="side" aria-label="导航和章节目录" hidden></aside>
   <div id="shade" data-act="menu" hidden></div>
   <main>
     <header>
       <div class="row">
         <button id="menu" data-act="menu" class="icon" aria-controls="side" aria-label="展开侧边栏" aria-expanded="false"></button>
+        <button id="homeButton" data-act="home" class="icon" title="返回开始页" aria-label="返回开始页"></button>
         <button id="saveNow" data-act="saveNow" class="ghost" title="保存作品（⌘ / Ctrl + S）" aria-label="保存作品" aria-keyshortcuts="Meta+S Control+S" disabled><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M4 3h12l5 5v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM7 3v6h9V3M7 21v-8h10v8"/></svg><span>保存</span></button>
         <h1 id="heading"></h1><span id="subtitle"></span>
       </div>
@@ -39,5 +67,6 @@
 <script>/*EXTRA*/</script>
 <script>/*DESK*/</script>
 <script>/*COWRITE*/</script>
+<script>/*HOME*/</script>
 <script>/*APP*/</script>
 </body></html>

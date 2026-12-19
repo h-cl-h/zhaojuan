@@ -1,5 +1,5 @@
 {
-  "name":"zhaojuan","version":"3.0.3","description":"按作品授权查稿、续写、改稿、核对全书并直接保存到本机照卷。",
+  "name":"zhaojuan","version":"3.0.4","description":"按作品授权查稿、续写、改稿、核对全书并直接保存到本机照卷。",
   "author":{"name":"照卷"},
   "skills":"./skills/","mcpServers":"./.mcp.json","requires_local_executor":true,
   "interface":{

@@ -24,7 +24,7 @@ async function open(t){
     assert.deepEqual(errors,[])
   })
   p.setDefaultTimeout(3500)
-  await p.goto('http://127.0.0.1:'+app.address().port)
+  await p.goto('http://127.0.0.1:'+app.address().port);await p.locator('[data-act=homeOpen]').first().click()
   const click=(a,v)=>p.locator('[data-act="'+a+'"]'+(v?'[data-v="'+v+'"]':'')).first().click()
   await click('new');await p.fill('#projectName','复测');await click('create')
   const importText=async text=>{await click('import');await p.fill('#paste',text);await click('doImport')}

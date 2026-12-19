@@ -52,6 +52,7 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
         app.addItem(withTitle:"隐藏照卷",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
         app.addItem(withTitle:"退出照卷",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         let file = section("作品")
+        file.addItem(withTitle:"返回开始页",action:#selector(startPage),keyEquivalent:"").target = self
         file.addItem(withTitle:"新建作品",action:#selector(newBook),keyEquivalent:"n").target = self
         file.addItem(withTitle:"导入前文…",action:#selector(importBook),keyEquivalent:"o").target = self
         file.addItem(withTitle:"保存作品",action:#selector(saveWork),keyEquivalent:"s").target = self
@@ -105,6 +106,7 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
     func command(_ name: String) {
         web.evaluateJavaScript("if(!document.querySelector('dialog').open)action('\(name)')\nvoid 0")
     }
+    @objc func startPage() { command("home") }
     @objc func newBook() { command("new") }
     @objc func importBook() { command("import") }
     @objc func saveWork() { command("saveNow") }
@@ -258,7 +260,10 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
         guard NSApp.mainMenu?.items.compactMap({$0.submenu}).first(where:{$0.title=="作品"})?.item(withTitle:"保存作品")?.keyEquivalent=="s"
         else {fail("Missing save shortcut")}
         let probe="""
-        for(let i=0;i<100&&!document.querySelector('#draft');i++) await new Promise(r=>setTimeout(r,40))
+        const opening='#startPage [data-act=homeOpen]'
+        for(let i=0;i<100&&!document.querySelector(opening);i++) await new Promise(r=>setTimeout(r,40))
+        if(!document.querySelector(opening)||document.querySelector('#draft'))throw Error('Missing start page: '+document.body.innerText)
+        document.querySelector(opening).click()
         if(!document.querySelector('#draft'))throw Error(document.body.innerText)
         if(!Files.mac)throw Error('Mac bridge missing')
         if(phase===0){

@@ -2,6 +2,7 @@
 const $=s=>document.querySelector(s), L=Lens
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const icons={
+  home:'M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z',
   time:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 6v6l4 2',
   magic:'M10 3q0 8-8 9 8 0 8 9 0-9 8-9-8-1-8-9zM19 2v6m-3-3h6m-2 11v5m-3-2.5h6',
   book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
@@ -65,6 +66,11 @@ const showError=e=>{
 }
 function status(){
   const s=failed?'保存失败，请立即备份':dirty?'正在保存':Files.desktop?'已保存到本机':'已保存到浏览器'
+  if($('#homeStatus')){
+    const text=failed||dirty?s:Files.desktop?'书稿保存在本机':'书稿保存在当前浏览器'
+    const access=Files.desktop&&b?.share?' · 插件'+(b.share===3?'自主读写':b.share===2?'可投递':'只读'):''
+    $('#homeStatus').innerHTML=icon(failed?'alert':'lock',14)+text+access
+  }
   if($('#saveState'))$('#saveState').innerHTML=icon(failed?'alert':dirty?'more':'tick',14)+s
   if($('#local'))$('#local').innerHTML=icon(failed?'alert':'lock',13)+(failed?s:Files.hosted?(library&&isCloud()?'浏览器存储 · API 按需调用':'书稿仅存此浏览器'):Files.desktop&&b?.share?'插件访问 · '+(b.share===3?'自主读写':b.share===2?'可投递':'只读'):library&&isCloud()?'本机存储 · API 按需调用':'本机存储 · 离线运行')
 }
@@ -170,13 +176,12 @@ function sidebar(){
 const toolViews={review:reviewPage,cards,search:searchPage,pack:packPage,timeline:timelinePage,ai:aiPage}
 function go(next='editor',cid='draft'){
   Desk.closeDrawer();closeModal()
+  StartPage.hide()
   Desk.changeBook()
   view=next
   if(view==='editor'){
     chapter=cid
-    if((library.resume?.book!==b.id||library.resume?.chapter!==chapter)&&(library.resume||chapter!=='draft')){
-      library.resume={book:b.id,chapter};save(false)
-    }
+    StartPage.remember()
     idx=null;analysis=null;reportTab='issues';undoInfo=null
     sidebar();editor();Desk.editPage()
   }else{
@@ -463,14 +468,16 @@ function preview(){
   $('#packTip').textContent='引用 '+info.count+' 段原文'+(info.cut?' · 已按上限节选':'')
   return info.text
 }
-function importForm(){
+function importForm(asNew=false){
   importList=[]
-  modal('导入前文',`<button class="drop" data-act="choose" id="drop">${icon('upload',23)}选择或拖入文件<small>TXT、Markdown、DOCX · 可多选</small></button>
+  const name=asNew?input('importName','作品名','选择文件后自动填写，可修改','',70):''
+  const hint=asNew?'将创建独立作品，已有作品不会被改动。':'将追加到《'+esc(b.name)+'》末尾。原有章节和新稿会保留。'
+  modal(asNew?'导入书稿':'导入前文',name+`<button class="drop" data-act="choose" id="drop">${icon('upload',23)}选择或拖入文件<small>TXT、Markdown、DOCX · 可多选</small></button>
   <div id="selected" class="muted" hidden></div>
   ${input('importTitle','也可以粘贴正文','未分章时使用的标题')}
   <textarea rows="5" id="paste" placeholder="第一章　海风转向&#10;在这里粘贴已有的章节……" aria-label="粘贴前文"></textarea>
   <label class="check"><input type="checkbox" checked id="auto">按独立的章节标题自动分章</label>
-  <div id="summary" class="subtle">将追加到《${esc(b.name)}》末尾。原有章节和新稿会保留。</div><div id="pre" class="preview"></div>`,submit('doImport','确认导入'))
+  <div id="summary" class="subtle">${hint}</div><div id="pre" class="preview"></div>`,submit('doImport','确认导入'))
   for(const id of ['#paste','#importTitle','#auto'])$(id).oninput=previewImport
   const drop=$('#drop')
   drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')}
@@ -480,31 +487,38 @@ function importForm(){
 async function readImport(files){
   if(!files.length)return
   const target=$('#selected')
+  if(!target)return
   target.hidden=false;target.textContent='正在读取…'
   try{
     const items=[]
     for(const f of [...files].sort((a,b)=>a.name.localeCompare(b.name,'zh-CN',{numeric:true})))items.push(await Files.read(f))
     if(target!==$('#selected'))return
     importList=items
+    const name=$('#importName')
+    if(name&&!name.value.trim())name.value=items[0].title.slice(0,70)
     target.textContent=items.map(f=>f.title).join('、')
     $('#modalError').textContent=''
     previewImport()
-  }catch(e){target.textContent='读取失败，请重新选择。';importList=[];previewImport();throw e}
+  }catch(e){
+    if(target!==$('#selected'))return
+    target.textContent='读取失败，请重新选择。';importList=[];previewImport();throw e
+  }
 }
 function previewImport(){
-  const imported=[...importList,{title:$('#importTitle').value.trim()||'第'+(b.chapters.length+1)+'章',body:$('#paste').value}].flatMap(f=>L.split(f.body,f.title,$('#auto').checked))
-  const seen=new Set(b.chapters.map(c=>c.body.trim()))
+  const asNew=!!$('#importName'),prior=asNew?[]:b.chapters
+  const imported=[...importList,{title:$('#importTitle').value.trim()||'第'+(prior.length+1)+'章',body:$('#paste').value}].flatMap(f=>L.split(f.body,f.title,$('#auto').checked))
+  const seen=new Set(prior.map(c=>c.body.trim()))
   const out=imported.filter(c=>{if(!c.body.trim()||seen.has(c.body.trim()))return false;seen.add(c.body.trim());return true})
   const skip=imported.length-out.length
-  $('#summary').textContent='准备追加 '+out.length+' 章，共 '+format(out.reduce((n,c)=>n+L.count(c.body),0))+' 字'+(skip?'，跳过 '+skip+' 个空章或完全重复的章节':'')
+  $('#summary').textContent=(asNew?'将创建独立作品，导入 ':'准备追加 ')+out.length+' 章，共 '+format(out.reduce((n,c)=>n+L.count(c.body),0))+' 字'+(skip?'，跳过 '+skip+' 个空章或完全重复的章节':'')
   $('#pre').innerHTML=out.slice(0,100).map(c=>'<div class="row"><span class="grow clip">'+esc(c.title)+'</span><span class="muted">'+format(L.count(c.body))+' 字</span></div>').join('')+(out.length>100?'仅预览前 100 章':'')
   return out
 }
 function projects(){
   modal('我的作品',library.books.map(g=>`<div class="between"><div class="grow"><strong class="clip">${esc(g.name)} ${g.demo?'· 示例':''}</strong><small>${g.chapters.length} 章 · ${g.cards.length} 条设定</small></div>${g===b?'<span class="pill">当前作品</span>':btn('switch','打开','','secondary',g.id)}${ib('rename','edit','重命名',g.id)}${library.books.length>1?ib('deleteBook','del','删除作品',g.id):''}</div>`).join(''),btn('restore','从备份导入','backup','link')+btn('new','新建作品','plus','primary'))
 }
-function use(book){
-  b=book;library.active=b.id;save();query='';cardMode='manual';invalidate();go()
+function use(book,cid=StartPage.position(book)){
+  b=book;library.active=b.id;save();query='';cardMode='manual';invalidate();go('editor',cid)
 }
 function backup(){
   modal('备份与恢复','<p>当前作品《'+esc(b.name)+'》有 '+b.chapters.length+' 章前文、'+b.cards.length+' 条已确认设定。JSON 备份还保留新稿、忽略记录、便签、写作对话和未发送的要求。</p>'+
@@ -550,7 +564,7 @@ function help(){
   ${Files.hosted?'<a class="webBtn" href="/downloads" target="_blank" rel="noopener">插件与下载</a>':''}</section>
   <h3>写作窗口</h3><p>拖动窗口标题栏可以自由摆放，拉动边缘或角落调整大小。双击标题栏放大或还原，拖动两栏之间的缝隙可同时调节宽度，按住 Option 或 Alt 拖动标题栏可暂时关闭吸附。点左上角按钮可收起或展开侧边栏。点顶部「恢复默认窗口」即可关闭浮窗并恢复默认布局，当前章节、便签和 AI 写作内容都会保留。Mac 版也可从「窗口」菜单操作。</p>
   <h3>AI 写作</h3><p>在「模型设置」选好本机 Ollama 或保存的 API，点击左侧「AI 写作」，就能在右栏续写、构思或提问。润色前请选中正文。点向上箭头预览并确认发送，选用满意的回复后才会写入正文。点「返回核对」可继续查前文。便签和写作对话随作品保存及备份。</p>
-  <h3>第一次使用</h3><p>在目录底部点击「新建作品」，再从左侧导入已有章节。手稿较长时，建议先整理成独立的章节标题，例如“第三章 海边”。单击章名可以编辑、调整顺序，核对时只对照排在它前面的章节。</p>
+  <h3>第一次使用</h3><p>从开始页新建作品、导入书稿或恢复备份。点击作品可回到上次打开的章节，点编辑器左上角的小房子返回开始页。在开始页导入会创建独立作品，在编辑器中「导入前文」会追加到当前作品。手稿较长时，建议先整理成独立的章节标题，例如“第三章 海边”。单击章名可以编辑、调整顺序，核对时只对照排在它前面的章节。</p>
   <h3>哪些信息可以自动核对？</h3><p>规则适合主语明确的描述，例如“林屿身高一米七”“沈知夏的父亲是医生”“知夏坐在第三排靠窗”。在设定集给人物登记别名，能减少漏报。优先采用生效的时间线变化，其次参考已确认设定和前文。</p>
   <h3>「隐含疑点」是什么意思？</h3><p>例如前文说海岛从来不下雪，后文却提到在岛上堆雪人。照卷会离线对照地点、人物和动作，标出可能缺少解释的地方。点击出处查看前文，点「定位」查看本句。如果已有合理解释，可以点「忽略」。这类疑点不会提供一键替换。</p><p>在全书核对中点「细节疑点」，可以单看身体标记、物件字样、交接、相对方位和专名写法。两处方位合起来才有疑点时，点「另见」可查第二处依据。再次点击筛选按钮可看全部。</p>
   <h3>遇到变化怎么办？</h3><p>点击出处查看相邻段落。「定位」会选中原句中的值，「采用前文」只替换该处文字。换座、转职等点「记为变化」，指定生效的章节和段落。临时变化只在当章生效。回忆、角色说谎等可忽略单次差异。未提示不代表情节一致。</p>
@@ -599,9 +613,14 @@ async function action(a,v){
   const target=library.books.find(g=>g.id===v)
   switch(a){
     case 'saveNow':await saveNow();break
-    case 'menu':Desk.toggleSide();break
+    case 'home':
+      if(!StartPage.visible()&&(!dirty||await flush()))StartPage.show()
+      break
+    case 'homeOpen':StartPage.open(target);break
+    case 'homeImport':importForm(true);break
+    case 'menu':if(!StartPage.visible())Desk.toggleSide();break
     case 'close':closeModal();break
-    case 'restoreDesk':Desk.reset();break
+    case 'restoreDesk':if(!StartPage.visible())Desk.reset();break
     case 'showReport':Desk.raise('report');break
     case 'showWin':if(v==='compose')Desk.editPage(v);else Desk.raise(v);break
     case 'closeWin':Desk.hide(v);break
@@ -668,14 +687,20 @@ async function action(a,v){
       const [cid,start,len]=v.split(',');go('editor',cid);locate({start:+start,end:+start+ +len});break
     }
     case 'moreResults':{const start=pageSize;pageSize+=50;drawHits(start);break}
-    case 'import':importForm();break
+    case 'import':importForm(StartPage.visible());break
     case 'choose':chooseFile(false);break
     case 'readDraft':chooseFile(true);break
     case 'doImport':{
       const chapters=previewImport()
       if(!chapters.length)throw Error('请先加入有正文且不重复的章节。')
-      for(const f of chapters)b.chapters.push({...f,id:L.uid(),ignored:[]})
-      invalidate();save();go();notify('已导入 '+chapters.length+' 章前文');break
+      const name=$('#importName')
+      const book=name?project(name.value.trim()||'未命名作品'):b
+      for(const f of chapters)book.chapters.push({...f,id:L.uid(),ignored:[]})
+      if(name){
+        library.books.push(book)
+        use(book,book.chapters[0].id)
+      }else{invalidate();save();go()}
+      notify('已导入 '+chapters.length+' 章前文');break
     }
     case 'archive':{
       if(!c.body.trim())throw Error('请先输入新稿。')
@@ -765,6 +790,10 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('dragover',e=>e.preventDefault())
 window.addEventListener('drop',e=>e.preventDefault())
 function redrawBook(){
+  if(StartPage.visible()){
+    StartPage.refresh()
+    if(!$('#draft'))return
+  }
   const focus=document.activeElement,position=focus?.selectionStart,scroll=$('#draft').scrollTop
   invalidate();undoInfo=null
   if(chapter!=='draft'&&active()===b.draft)chapter='draft'
@@ -811,10 +840,13 @@ async function init(){
     b=library.books.find(g=>g.id===library.active)||library.books[0]
     if(Files.desktop)setInterval(()=>syncPlugin().catch(showError),1500)
     $('#saveNow').disabled=false
-    const last=library.resume
-    go('editor',last?.book===b.id&&b.chapters.some(c=>c.id===last.chapter)?last.chapter:'draft')
+    $('#homeButton').innerHTML=icon('home',18)
+    chapter=StartPage.position(b)
+    library.resume??={book:b.id,chapter}
+    StartPage.show()
   }catch(e){
     locked=true;clearTimeout(timer)
+    $('#startPage').hidden=true;$('#app').hidden=false
     $('#app').innerHTML=empty('alert','无法读取本机存档','已暂停写入以保护已有数据。请检查存储权限后重新打开。<br>'+esc(e.message||e))
   }
 }

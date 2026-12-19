@@ -66,7 +66,7 @@ const Desk=(()=>{
     document.addEventListener('pointermove',move)
     for(const event of ['pointercancel','pointerup','lostpointercapture'])document.addEventListener(event,end)
     document.addEventListener('keydown',e=>{
-      if(e.key!=='Escape'||$('#dialog').open||e.isComposing)return
+      if(e.key!=='Escape'||$('#dialog').open||e.isComposing||StartPage.visible())return
       if(!$('#shade').hidden){closeDrawer();$('#menu').focus();return}
       if(zoom)maximize(zoom)
       else if(isTool(top)||top==='notes')hide(top)
