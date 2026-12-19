@@ -1,25 +1,25 @@
 # 照卷 · 小说写作助手
 
-照卷 3.0.2 把正文编辑、AI 写作和前文核对放在同一个界面里。可以在电脑上离线写作，也可以选中一段正文，让模型润色或接着写。内置 AI 写作的回复由作者决定是否采用。
+照卷 3.0.3 把正文编辑、AI 写作和前文核对放在同一个界面里。可以在电脑上离线写作，也可以选中一段正文，让模型润色或接着写。内置 AI 写作的回复由作者决定是否采用。
 
-**3.0.2 更新**　左上角新增「保存」，也可以按 ⌘S 或 Ctrl+S。Mac 退出前可以选择「保存并退出」「取消」或「直接退出」。网页编辑后如果还没手动保存，关闭或刷新时会请求浏览器提醒。作品仍会自动保存。
+**3.0.3 更新**　打开「全书核对」，点「一键核对所有章节」。有细节提示时，点「细节疑点」可单独查看人物标记、物件交接、刻字、方位和专名写法。点击「去核对」可定位到原文。规则在本机运行，不会自动修改书稿。
 
-## 下载照卷 3.0.2
+## 下载照卷 3.0.3
 
 **按电脑系统点下面的链接，下载一个文件就能开始。** 三种安装包都已带上运行所需的程序。日常核对无需注册、联网或填写 API Key。
 
 | 电脑 | 下载 | 安装后怎么打开 |
 | --- | --- | --- |
-| Windows 10 / 11，64 位 Intel 或 AMD | [下载安装程序 (.exe)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.2/ZhaoJuan-3.0.2-Windows-x64-Setup.exe) | 双击安装，打开桌面或开始菜单中的「照卷」 |
-| macOS 13 及以上，Apple 芯片或 Intel | [下载 Mac 版 (.dmg)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.2/ZhaoJuan-3.0.2-macOS.dmg) | 打开磁盘映像，将「照卷」拖入「应用程序」，从那里双击启动 |
-| Ubuntu / Debian，64 位 Intel 或 AMD | [下载 Linux 版 (.deb)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.2/ZhaoJuan-3.0.2-Linux-amd64.deb) | 用系统的软件安装器打开，安装后在应用菜单搜索「照卷」 |
-| 想先试用，或无法安装 | [下载免安装离线版 (.html)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.2/ZhaoJuan-3.0.2-Offline.html) | 保存在固定位置，双击用浏览器打开，支持检索、核对和时间线 |
+| Windows 10 / 11，64 位 Intel 或 AMD | [下载安装程序 (.exe)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.3/ZhaoJuan-3.0.3-Windows-x64-Setup.exe) | 双击安装，打开桌面或开始菜单中的「照卷」 |
+| macOS 13 及以上，Apple 芯片或 Intel | [下载 Mac 版 (.dmg)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.3/ZhaoJuan-3.0.3-macOS.dmg) | 打开磁盘映像，将「照卷」拖入「应用程序」，从那里双击启动 |
+| Ubuntu / Debian，64 位 Intel 或 AMD | [下载 Linux 版 (.deb)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.3/ZhaoJuan-3.0.3-Linux-amd64.deb) | 用系统的软件安装器打开，安装后在应用菜单搜索「照卷」 |
+| 想先试用，或无法安装 | [下载免安装离线版 (.html)](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.3/ZhaoJuan-3.0.3-Offline.html) | 保存在固定位置，双击用浏览器打开，支持检索、核对和时间线 |
 
 Mac 版使用独立窗口。Windows 和 Linux 版会自动打开本机浏览器，写作时请保留启动窗口。看到「已保存到本机」后，回到启动窗口按 Ctrl+C 退出。
 
 Windows 安装程序未签名，Mac 版仅有本地签名，未经 Apple 公证。若系统阻止打开，可先用离线版。离线版不调用模型，作品保存在当前浏览器，换版本或移动文件前请导出 JSON 备份。
 
-[全部下载与校验值](https://github.com/h-cl-h/zhaojuan/releases/tag/v3.0.2) · [使用说明](https://github.com/h-cl-h/zhaojuan/blob/main/docs/使用说明.md) · [下载可选的本机插件 3.0.2](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.2/zhaojuan-plugin-3.0.2.zip) · [插件安装](https://github.com/h-cl-h/zhaojuan/blob/main/docs/插件安装.md)
+[全部下载与校验值](https://github.com/h-cl-h/zhaojuan/releases/tag/v3.0.3) · [使用说明](https://github.com/h-cl-h/zhaojuan/blob/main/docs/使用说明.md) · [下载可选的本机插件 3.0.3](https://github.com/h-cl-h/zhaojuan/releases/download/v3.0.3/zhaojuan-plugin-3.0.3.zip) · [插件安装](https://github.com/h-cl-h/zhaojuan/blob/main/docs/插件安装.md)
 
 ## 先试用
 
@@ -30,6 +30,8 @@ Windows 安装程序未签名，Mac 版仅有本地签名，未经 Apple 公证�
 ![在照卷内续写示例小说，左侧选择章节，右侧查看候选段落](docs/writing.png)
 
 长篇写到第六章，沈知夏从第三排靠窗换到了第二排。照卷会列出两处原文和出处。若剧情里确实换过座，可以把新座位记到时间线上，指定从哪一章、哪一段生效，以后核对时保留从前的座位记录。
+
+例如前文分别说药铺在戏楼东边、书局在药铺东边，后文却出现了「戏楼西边的书局」。照卷会提示核对，点出处和「另见」可查看两条依据。它也能识别部分需要结合前文限制和后文动作的疑点。遇到省略、同名地点、倒叙或特殊世界观时可能漏报或误报，需由作者判断。
 
 **日常核对不需要账号、API Key 或模型。** 需要第二种判断时，可以让本机 Ollama、DeepSeek 或其他兼容接口复核一处差异。
 
@@ -101,13 +103,14 @@ Windows 安装程序未签名，Mac 版仅有本地签名，未经 Apple 公证�
 
 ```sh
 node build.js
-node --test tests/core.cjs tests/ai.cjs tests/portable.cjs tests/autonomy.cjs
+node --test tests/core.cjs tests/ai.cjs tests/portable.cjs tests/autonomy.cjs tests/inference.cjs tests/details.cjs
 node start.cjs
 ```
 
 - 修改 `src/` 后执行 `node build.js`，同步 `照卷.html` 和插件的 `core.js`、`assistant.js`。
 - macOS 13 及以上安装 Xcode 命令行工具后，运行 `zsh build-mac.sh` 构建本机架构的 `照卷.app`。运行 `node tests/mac.cjs` 验证 WebKit、应用重启、测试钥匙串条目读写与删除、模拟接口和提案流程。加 `--test-model` 可调用已安装的 Ollama 模型。
-- 浏览器测试需要 Chrome、Playwright 和 docx。在项目目录执行 `npm install --no-save --package-lock=false playwright docx`，再分别运行 `node tests/browser.cjs`、`node tests/save.cjs`、`node tests/desktop.cjs`、`node tests/collaboration.cjs` 和 `node tests/settings.cjs`。测试使用示例书、临时书库和模拟接口，无需云端密钥。
+- 浏览器测试需要 Chrome、Playwright 和 docx。在项目目录执行 `npm install --no-save --package-lock=false playwright docx`，再分别运行 `node tests/browser.cjs`、`node tests/save.cjs`、`node tests/desktop.cjs`、`node tests/collaboration.cjs`、`node tests/settings.cjs` 和 `node --test tests/regressions.cjs`。测试使用示例书、临时书库和模拟接口，无需云端密钥。
+- 长篇核对规则见 [隐含疑点](src/inference.js) 和 [细节比对](src/details.js)。可用本地简体版《红楼梦》120 回纯文本复现长篇实验，执行 `node tests/long-details.cjs /路径/简体底本.txt`，加 `--second` 切换补测组。脚本只在内存中改动副本，分别输出底本、对照稿和改动稿的命中位置。不同底本可能产生不同结果。
 - 用本机已安装的模型运行 `node tests/model.cjs 模型名`，检查虚构的座位、年龄和生日案例。
 
 ## 构建 Windows 与 Linux 安装包

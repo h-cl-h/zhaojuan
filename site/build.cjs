@@ -48,7 +48,7 @@ const size=buf=>buf.length>=1048576?(buf.length/1048576).toFixed(1)+' MB':Math.c
 const downloads=read('site/downloads.html').replace('<!--SCENE-->',()=>read('src/scene.svg'))
   .replace(/<!--MAC-START-->([\s\S]*?)<!--MAC-END-->/g,(_,section)=>dmg?section:'')
   .replace('{{MAC_SIZE}}',dmg?size(dmg):'')
-  .replace('{{VERSION}}',version).replace('{{PLUGIN_VERSION}}',version)
+  .replaceAll('{{VERSION}}',version).replace('{{PLUGIN_VERSION}}',version)
   .replace('{{PLUGIN_SIZE}}',size(plugin)).replace('{{DESKTOP_SIZE}}',size(desktop)).replace('{{OFFLINE_SIZE}}',size(offline))
 const cloud=read('server/cloud.cjs').replace('Buffer.byteLength(text)','new TextEncoder().encode(text).length').replace('module.exports=','return ')
 const models=read('server/ollama.cjs').split('function localModels(data)')[1].split('function validateRequest')[0]

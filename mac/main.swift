@@ -271,6 +271,20 @@ final class App: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDele
           changeForm(active(),{...x.now,para:x.row.no})
           await action('saveChange')
           if(document.querySelectorAll('.issue').length!==1)throw Error('Event failed')
+          go('search')
+          searchRefs=Array.from({length:205},(_,i)=>({cid:'page-'+i,title:'第'+(i+1)+'章',no:1,text:'蓝信封'+i,hits:['蓝信封']}))
+          drawHits()
+          const hits=document.querySelector('#hits'),area=hits.parentElement
+          for(const n of [50,100,150,200]){
+            area.scrollTop=area.scrollHeight
+            const before=area.scrollTop
+            await action('moreResults')
+            await new Promise(resolve=>setTimeout(resolve,50))
+            if(!before||Math.abs(area.scrollTop-before)>1||hits.querySelectorAll('.quote').length!==Math.min(n+50,205))
+              throw Error('Search position at '+n+': '+before+' -> '+area.scrollTop)
+          }
+          if(hits.querySelector('[data-act=moreResults]'))throw Error('Extra page')
+          await action('closeWin','search')
           if(modelTest){
             await modelDialog()
             const first=document.querySelector('#modelSelect').available[0]

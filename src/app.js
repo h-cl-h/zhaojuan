@@ -53,7 +53,10 @@ let library,b,view='editor',chapter='draft',idx,allIndex,analysis,reportTab='iss
 const active=()=>b.chapters.find(c=>c.id===chapter)||b.draft
 const chaptersBefore=()=>chapter==='draft'?b.chapters:b.chapters.slice(0,b.chapters.indexOf(active()))
 const all=()=>allIndex ||= L.build(b.chapters,b.cards)
-const invalidate=()=>{idx=allIndex=null;analysis=null}
+function updateSubtitle(){
+  $('#subtitle').textContent='前文 '+chaptersBefore().length+' 章 · '+b.cards.length+' 条已确认设定'
+}
+const invalidate=()=>{idx=allIndex=null;analysis=null;updateSubtitle()}
 const notify=(msg)=>{clearTimeout(noticeTimer);$('#toast').textContent=msg;$('#toast').classList.add('show');noticeTimer=setTimeout(()=>$('#toast').classList.remove('show'),3200)}
 const showError=e=>{
   const msg=e.message||String(e)
@@ -181,8 +184,8 @@ function go(next='editor',cid='draft'){
   }
 }
 function editor(){
+  updateSubtitle()
   const c=active(),draft=chapter==='draft'
-  $('#subtitle').textContent='前文 '+chaptersBefore().length+' 章 · '+b.cards.length+' 条已确认设定'
   $('#actions').innerHTML=btn('restoreDesk','<span>恢复默认窗口</span>','reset','ghost','','恢复默认窗口')+btn('models','模型设置','sliders','secondary mobileHide')+btn('showWin','AI 写作','magic','secondary','compose')+btn('check','开始核对 <kbd>⌘ ↵</kbd>','check','primary','','核对当前正文（⌘ / Ctrl + 回车）',18)
   Desk.box('editor').querySelector('.winExtra').innerHTML=`<div class="row grow"><span class="pill">${draft?'草稿':'前文'}</span><input id="title" maxlength="160" placeholder="输入章节标题" aria-label="章节标题"></div>
     <div class="tools">${btn('sceneDate',esc(c.date||'故事日期'),'time','ghost storyDate','','设置本章故事日期',14)}<button id="font" class="icon" data-act="font" title="调整正文字号" aria-label="调整正文字号">Aa</button>${draft?ib('readDraft','upload','从文件载入新稿'):ib('chapterEdit','more','管理本章')}</div>`
@@ -211,7 +214,7 @@ function edited(){
 function sync(){if($('#mirror'))$('#mirror').scrollTop=$('#draft').scrollTop}
 function run(){
   const text=active().body
-  if(!text.trim()){analysis=null;showReport();$('#draft').focus();return}
+  if(!text.trim()){analysis=null;showReport();return}
   idx ||= chapter==='draft'&&!active().date?all():L.build(chaptersBefore(),b.cards,active().date)
   analysis=L.check(text,idx,active())
   references=L.related(text,idx)
@@ -254,8 +257,9 @@ function showReport(){
       ${btn('ignore',reportTab==='ignored'?'恢复提示':'忽略','','ghost',id)}</div>
       <div class="compare"><span class="label">本稿</span><b class="newval">${esc(f.value)}</b><span class="label">${old.event?'变化记录':old.row?(old.row.cid==='@'?'本章前段':'前文'):'设定'}</span><b class="oldval">${esc(old.value)}</b></div>
       ${hintBar(x)}
+      ${x.via?btn('via','另见 '+esc(x.via.row.title)+' · 第'+x.via.row.no+'段','book','source',id,'查看另一处依据',14):''}
       <div class="between origin">${btn('source','<span class="clip">'+esc(source)+'</span>','book','source',id,'查看依据',14)}
-      ${btn('locate','定位','','link',id)}${reportTab==='ignored'?'':btn('fix',old.event?'采用记录':old.row?'采用前文':'采用设定','','link',id)}</div></article>`
+      ${btn('locate','定位','','link',id)}${reportTab==='ignored'||x.inferred?'':btn('fix',old.event?'采用记录':old.row?'采用前文':'采用设定','','link',id)}</div></article>`
     }).join('')
     content+='<div class="footnote">年龄变化、转述或回忆也可能造成差异，请结合原文判断。</div>'
   }else if(reportTab==='ignored')content=empty('tick','还没有忽略的疑点','忽略仅针对本次出现的内容，可在这里恢复。')
@@ -288,40 +292,49 @@ function quote(p,i){
   }
   return `<article class="quote"><div class="between">${btn('passage','<span class="clip">'+esc(p.title)+' · 第'+p.no+'段</span>','book','link source',i)}${btn('pin','','pin','icon '+(pin?'pinned':''),i,pin?'移出续写资料':'加入续写资料')}</div><p>${marked(snip,p.hits)}</p><div class="between"><span class="muted">${pin?'已加入续写资料':''}</span>${btn('passage','查看上下文','go','link',i,'',13)}</div></article>`
 }
-function showPassage(row,hits=[]){
-  if(row.cid==='@'){closeModal();locate({start:row.start,end:row.start+row.text.length});return}
+function evidence(f,row,width){
+  const r=L.focusRange(f,row,width)
+  return r?esc(r.before)+'<mark>'+esc(r.value)+'</mark>'+esc(r.after):''
+}
+function showPassage(row,hits=[],focus){
+  const exact=focus&&evidence(focus,row,row.text.length)
+  if(row.cid==='@'){closeModal();locate(exact?focus:{start:row.start,end:row.start+row.text.length});return}
   const c=b.chapters.find(c=>c.id===row.cid)
   if(!c)throw Error('章节已变更，请重新查询。')
   const lines=L.paragraphs(c)
   modal(c.title+' · 第'+row.no+'段',
-    (lines[row.no-2]?'<div class="neighbor">'+esc(lines[row.no-2].text)+'</div>':'')+'<div class="passage">'+marked(row.text,hits)+'</div>'+(lines[row.no]?'<div class="neighbor">'+esc(lines[row.no].text)+'</div>':''),
-    btn('close','返回','','ghost')+btn('jump','打开本章','file','primary',c.id+','+row.start+','+row.text.length))
+    (lines[row.no-2]?'<div class="neighbor">'+esc(lines[row.no-2].text)+'</div>':'')+'<div class="passage">'+(exact||marked(row.text,hits))+'</div>'+(lines[row.no]?'<div class="neighbor">'+esc(lines[row.no].text)+'</div>':''),
+    btn('close','返回','','ghost')+btn('jump','打开本章','file','primary',c.id+','+(exact?focus.start:row.start)+','+(exact?focus.value.length:row.text.length)))
+  if(exact)$('#dialog .passage mark')?.scrollIntoView({block:'center'})
 }
 
 
-function reviewPage(){
+function reviewPage(query=''){
   const {items:list,draft,attributes}=NovelTools.scan(b)
   const count=b.chapters.length+(draft?1:0)
   const scope=b.chapters.length+' 章'+(draft?'和当前草稿':'')
   const affected=new Set(list.map(x=>x.cid))
   header('全书核对','按章节顺序离线核对',btn('import','导入前文','upload')+btn('reviewAll','一键核对所有章节','check','primary'))
-  Desk.content('review').innerHTML=`<div class="panel"><div class="row bar"><strong>待核对 ${list.length} 处 · 涉及 ${affected.size} 章</strong>${searchbox('reviewQuery','筛选章名、人物或属性')}</div>
+  Desk.content('review').innerHTML=`<div class="panel"><div class="row bar"><strong>待核对 ${list.length} 处 · 涉及 ${affected.size} 章</strong>${searchbox('reviewQuery','筛选章名、人物、属性或细节')}</div>
     <div class="scroller wide stack"><div class="subtle">已离线核对 ${scope}，对照 ${b.cards.length} 条设定。已按故事日期和生效段落处理变化。点击「去核对」定位原文。</div>
+    ${list.some(x=>x.detail)?'<div>'+btn('filterDetails','细节疑点 '+list.filter(x=>x.detail).length+' 处','search','link')+'</div>':''}
     <div id="reviewList" class="stack"></div></div></div>`
   let visible=200
   const draw=()=>{
     const q=$('#reviewQuery').value.toLowerCase().trim()
-    const found=list.filter(x=>[x.title,x.now.name,x.now.key,x.now.value,x.old.value].join(' ').toLowerCase().includes(q))
+    const found=list.filter(x=>[x.title,x.now.name,x.now.key,x.now.value,x.old.value,x.inferred?'隐含疑点':'',x.detail?'细节':''].join(' ').toLowerCase().includes(q))
     $('#reviewList').innerHTML=found.slice(0,visible).map(x=>{
       const source=x.old.event?'已确认变化 · '+x.old.row.title:x.old.row?x.old.row.title+' · 第'+x.old.row.no+'段':'已确认设定'
       return `<article class="bookIssue"><div class="between"><h3 class="row">${icon('alert',16)}${esc(x.now.name)} · ${esc(x.now.key)}</h3>
         ${btn('reviewOpen','去核对','arrow','link',x.cid+','+x.id)}</div>
         ${x.hint?'<span class="muted">'+esc(x.hint.text)+'</span>':''}<div class="row wrap reviewDetail"><span>${esc(x.title)} · 第${x.row.no}段</span><b class="newval">${esc(x.now.value)}</b>
-        <span class="dot">／</span><span>${esc(source)}</span><b class="oldval">${esc(x.old.value)}</b></div></article>`
+        <span class="dot">／</span><span>${esc(source)}</span><b class="oldval">${esc(x.old.value)}</b></div>
+        ${x.detail?'<div class="reviewDetail">本句　'+evidence(x.now,x.row,42)+'<br>前文　'+evidence(x.old,x.old.row,42)+(x.via?'<br>另见　'+evidence(x.via,x.via.row,42):'')+'</div>':''}</article>`
     }).join('')+(found.length>visible?'<button type="button" id="moreReview" class="secondary">显示更多（剩余 '+(found.length-visible)+' 处）</button>':'')||
     empty('check',!count?'还没有正文':q?'没有匹配项':'暂未发现需要处理的差异',!count?'导入已有章节或写下草稿即可核对。':'共提取 '+attributes+' 处属性描述。复杂情节和时间线还需要你复查。',!count?btn('import','导入前文','upload'):'')
     if($('#moreReview'))$('#moreReview').onclick=()=>{visible+=200;draw()}
   }
+  $('#reviewQuery').value=query
   $('#reviewQuery').oninput=()=>{visible=200;draw()}
   draw()
   return count?'已重新核对 '+scope+'，待核对 '+list.length+' 处':'请先导入章节或写下草稿'
@@ -394,19 +407,24 @@ function doSearch(){
   $('#total').textContent='共找到 '+format(searchRefs.length)+' 个段落'
   drawHits()
 }
-function drawHits(){
-  $('#hits').innerHTML=searchRefs.slice(0,pageSize).map(quote).join('')+(searchRefs.length>pageSize?btn('moreResults','继续加载','down','link'):'')||
-  empty('search',b.chapters.length?'没有匹配的段落':'先导入前文','可检索已收录的章节正文。',b.chapters.length?'':btn('import','导入前文','upload'))
+function drawHits(start=0){
+  const hits=$('#hits'),area=hits.parentElement,top=start?area.scrollTop:0
+  const html=searchRefs.slice(start,pageSize).map((p,i)=>quote(p,start+i)).join('')+
+    (searchRefs.length>pageSize?btn('moreResults','继续加载','down','link'):'')
+  if(start){
+    hits.querySelector('[data-act=moreResults]')?.remove()
+    hits.insertAdjacentHTML('beforeend',html)
+  }else hits.innerHTML=html||empty('search',b.chapters.length?'没有匹配的段落':'先导入前文','可检索已收录的章节正文。',b.chapters.length?'':btn('import','导入前文','upload'))
+  area.scrollTop=top
 }
 function packPage(){
   header('续写资料','整理一份能直接发给 AI 的背景资料',btn('copy','复制资料','copy','primary'))
-  pinnedRows=all().rows.filter(r=>b.pins.includes(L.rowID(r)))
   Desk.content('pack').innerHTML=`<div class="panel packOptions"><div class="titlebar"><h2>选取内容</h2></div><div class="scroller stack wide">
     <label class="form">本次写作要求或关键词<textarea id="plan" rows="4" placeholder="例如　沈知夏回到旧邮局，揭开船票的秘密。保持第三人称。">${esc(b.plan)}</textarea></label>
     <label class="form">字数上限<input id="limit" type="number" min="300" max="50000" step="100" value="${b.limit}"><small>300 至 50,000 个字符，包含标点和换行。与模型的 token 数不同。</small></label>
     <label class="check"><input type="checkbox" id="useDraft" ${b.draft.body.trim()?'checked':''}>把当前新稿作为上文结尾</label>
-    <div class="sep"></div><div class="between"><strong>指定原文 · ${pinnedRows.length}</strong>${btn('view','去检索','plus','link','search')}</div>
-    <div class="pinList">${pinnedRows.map((r,i)=>'<div class="row"><span class="clip grow" title="'+esc(r.text)+'">'+esc(r.text)+'</span>'+ib('unpin','close','移除段落',i)+'</div>').join('')||'<small>到「检索前文」点图钉，优先带上重要片段。</small>'}</div>
+    <div class="sep"></div><div class="between"><strong>指定原文 · <span id="pinCount"></span></strong>${btn('view','去检索','plus','link','search')}</div>
+    <div class="pinList"></div>
     <div class="subtle">会根据写作要求和上文选取已确认设定、结尾及相关段落。复制前请核对取舍，特别是仍有疑点的新稿。</div></div></div>
     <div class="panel"><div class="titlebar"><h2>资料预览</h2><span class="meta" id="packCount"></span></div>
     <div class="meter"><i id="meter"></i></div><div class="scroller" id="packText" tabindex="0"></div><div class="foot"><span class="muted" id="packTip"></span>${btn('exportPack','导出 TXT','download','link')}</div></div>`
@@ -416,7 +434,24 @@ function packPage(){
     save();clearTimeout(pending);pending=setTimeout(()=>{if($('#packText'))preview()},220)
   }
   $('#limit').onchange=()=>{$('#limit').value=b.limit}
+  refreshPack()
+}
+function refreshPack(){
+  if(!$('#pinCount'))return
+  pinnedRows=all().rows.filter(r=>b.pins.includes(L.rowID(r)))
+  $('#pinCount').textContent=pinnedRows.length
+  $('.pinList').innerHTML=pinnedRows.map((r,i)=>'<div class="row"><span class="clip grow" title="'+esc(r.text)+'">'+esc(r.text)+'</span>'+ib('unpin','close','移除段落',i)+'</div>').join('')||'<small>到「检索前文」点图钉，优先带上重要片段。</small>'
   preview()
+}
+function syncPins(){
+  for(const [root,rows] of [['#hits',searchRefs],['#results',references]]){
+    for(const button of document.querySelectorAll(root+' [data-act=pin]')){
+      const i=+button.dataset.v,row=rows[i]
+      if(row&&button.classList.contains('pinned')!==b.pins.includes(L.rowID(row)))
+        button.closest('.quote').outerHTML=quote(row,i)
+    }
+  }
+  refreshPack()
 }
 function preview(){
   const use=$('#useDraft').checked
@@ -517,6 +552,7 @@ function help(){
   <h3>AI 写作</h3><p>在「模型设置」选好本机 Ollama 或保存的 API，点击左侧「AI 写作」，就能在右栏续写、构思或提问。润色前请选中正文。点向上箭头预览并确认发送，选用满意的回复后才会写入正文。点「返回核对」可继续查前文。便签和写作对话随作品保存及备份。</p>
   <h3>第一次使用</h3><p>在目录底部点击「新建作品」，再从左侧导入已有章节。手稿较长时，建议先整理成独立的章节标题，例如“第三章 海边”。单击章名可以编辑、调整顺序，核对时只对照排在它前面的章节。</p>
   <h3>哪些信息可以自动核对？</h3><p>规则适合主语明确的描述，例如“林屿身高一米七”“沈知夏的父亲是医生”“知夏坐在第三排靠窗”。在设定集给人物登记别名，能减少漏报。优先采用生效的时间线变化，其次参考已确认设定和前文。</p>
+  <h3>「隐含疑点」是什么意思？</h3><p>例如前文说海岛从来不下雪，后文却提到在岛上堆雪人。照卷会离线对照地点、人物和动作，标出可能缺少解释的地方。点击出处查看前文，点「定位」查看本句。如果已有合理解释，可以点「忽略」。这类疑点不会提供一键替换。</p><p>在全书核对中点「细节疑点」，可以单看身体标记、物件字样、交接、相对方位和专名写法。两处方位合起来才有疑点时，点「另见」可查第二处依据。再次点击筛选按钮可看全部。</p>
   <h3>遇到变化怎么办？</h3><p>点击出处查看相邻段落。「定位」会选中原句中的值，「采用前文」只替换该处文字。换座、转职等点「记为变化」，指定生效的章节和段落。临时变化只在当章生效。回忆、角色说谎等可忽略单次差异。未提示不代表情节一致。</p>
   <h3>手动协作与插件</h3><p>到「检索前文」搜索原文，把关键段落用图钉加入资料。打开「续写资料」，写下下一幕要求并选取字符上限，预览后再复制给你使用的 AI。在顶部「模型设置」里选择本机 Ollama、DeepSeek 或兼容接口。开始核对只用离线规则。使用 API 复核前可预览待发送的原文。「全书核对」可一键核对所有章节和非空草稿。桌面版「协作与提案」选「自主读写」后，支持本机插件的 ChatGPT 对话可直接改稿、收录章节、维护设定并保存。可在同一窗口撤回最近的插件修改。</p>
   <h3>保存与备份</h3><p>正文、已确认的变化和忽略记录会自动保存。点左上角「保存」或按 ⌘S / Ctrl+S 可以立即保存。点击核对后看到的临时报告可重新生成。</p><p>${Files.desktop?'作品保存在本机书库。':'作品保存在当前浏览器。清除网站数据可能丢失书稿，换浏览器或换电脑不会自动同步。'}建议每次大修前导出 JSON 备份，恢复时会创建一部独立作品。</p>`,btn('close','知道了','','primary'))
@@ -535,17 +571,28 @@ function chooseFile(draft){
       if(!input.files.length)return
       if(!draft)return await readImport(input.files)
       const f=await Files.read(input.files[0])
-      if(b.draft.body.trim()){
-        modal('替换当前新稿？','<p>载入《'+esc(f.title)+'》将替换当前草稿，请先确认旧稿已收录或备份。</p>',submit('loadDraft','替换新稿'))
+      if(hasDraftContent(b.draft)){
+        modal('替换当前新稿？','<p>载入《'+esc(f.title)+'》将替换当前草稿。</p><p>'+draftNotice+'</p>',submit('loadDraft','替换新稿'))
         $('[data-act="loadDraft"]').onclick=()=>loadDraft(f)
       }else loadDraft(f)
     }catch(e){showError(e)}
   }
   input.click()
 }
+const draftNotice='新稿会从空白 AI 对话开始。原稿、对话和未发送的写作要求可在「协作与提案」中点「交换当前稿和替换前的草稿」找回。只保留上一份，若要保留更早的草稿，请先备份作品。'
+function hasDraftContent(d){
+  return !!(d.body.trim()||d.title?.trim()||d.date||d.changes?.length||d.writing?.prompt?.trim()||d.writing?.turns?.length)
+}
+function replaceDraft(fields){
+  if(hasDraftContent(b.draft)){
+    b.previousDraft=b.draft
+    const list=$('#mailList')
+    if(list&&!$('[data-act=restorePrevious]'))list.insertAdjacentHTML('afterend',restoreDraftButton())
+  }
+  b.draft={...blankDraft(),...fields}
+}
 function loadDraft(f){
-  if(b.draft.body.trim())b.previousDraft=b.draft
-  b.draft={...blankDraft(),title:f.title,body:f.body};save();go()
+  replaceDraft({title:f.title,body:f.body});save();go()
 }
 async function action(a,v){
   const c=active(),x=analysis?.conflicts.find(x=>x.id===v)
@@ -571,7 +618,8 @@ async function action(a,v){
     }
     case 'toDraft':go();break
     case 'chapter':go('editor',v);break
-    case 'reviewAll':notify(reviewPage());break
+    case 'filterDetails':{const field=$('#reviewQuery');field.value=field.value==='细节'?'':'细节';field.oninput();break}
+    case 'reviewAll':notify(reviewPage($('#reviewQuery')?.value||''));break
     case 'reviewOpen':{
       const [id,key]=v.split(',')
       go('editor',id)
@@ -583,18 +631,25 @@ async function action(a,v){
       }
       break
     }
-    case 'check':Desk.editPage('report');run();break
+    case 'check':Desk.editPage('report');run();if(!active().body.trim())$('#draft').focus();break
     case 'tab':reportTab=v;showReport();break
     case 'font':font=font===21?15:font+2;document.documentElement.style.setProperty('--fs',font+'px');sync();break
-    case 'source':if(x.old.event)showChange(x.old);else if(x.old.row)showPassage(x.old.row,[x.old.value]);else cardForm(x.old);break
+    case 'via':if(x?.via)showPassage(x.via.row,[x.via.value],x.via);break
+    case 'source':if(x.old.event)showChange(x.old);else if(x.old.row)showPassage(x.old.row,[x.old.value],x.old);else cardForm(x.old);break
     case 'locate':locate(x.now);break
     case 'ignore':c.ignored=c.ignored.includes(v)?c.ignored.filter(id=>id!==v):[...c.ignored,v];save();showReport();break
     case 'fix':{
+      if(x.inferred)throw Error('请结合上下文自行修改这处叙述。')
       const f=x.now
       if(c.body.slice(f.start,f.end)!==f.value)throw Error('正文已变更，请重新核对。')
       undoInfo={body:c.body,start:f.start,end:f.end}
-      $('#draft').setRangeText(x.old.value,f.start,f.end,'select')
-      edited();run();locate({start:f.start,end:f.start+x.old.value.length});break
+      let value=x.old.value
+      if((f.key==='颜色'||f.key==='毛色')&&/^[黑白黄灰橘棕褐]色?$/.test(value)){
+        if(/色$/.test(f.value))value=value[0]+'色'
+        else if(/^[猫狗]/.test(c.body.slice(f.end).trimStart()))value=value[0]
+      }
+      $('#draft').setRangeText(value,f.start,f.end,'select')
+      edited();run();locate({start:f.start,end:f.start+value.length});break
     }
     case 'undo':{
       const last=undoInfo;undoInfo=null;$('#draft').value=last.body;edited();run();locate(last);break
@@ -602,20 +657,17 @@ async function action(a,v){
     case 'pin':{
       const key=L.rowID((view==='search'?searchRefs:references)[+v])
       b.pins=b.pins.includes(key)?b.pins.filter(k=>k!==key):[...b.pins,key]
-      save()
-      const area=view==='search'?$('#hits').parentElement:$('#results'),top=area.scrollTop
-      if(view==='search')drawHits();else showReport()
-      area.scrollTop=top;break
+      save();syncPins();break
     }
     case 'unpin':{
       b.pins=b.pins.filter(k=>k!==L.rowID(pinnedRows[+v]));save()
-      const checked=$('#useDraft').checked;packPage();$('#useDraft').checked=checked;preview();break
+      syncPins();break
     }
     case 'passage':{const item=(view==='search'?searchRefs:references)[+v];showPassage(item,item.hits);break}
     case 'jump':{
       const [cid,start,len]=v.split(',');go('editor',cid);locate({start:+start,end:+start+ +len});break
     }
-    case 'moreResults':pageSize+=50;drawHits();break
+    case 'moreResults':{const start=pageSize;pageSize+=50;drawHits(start);break}
     case 'import':importForm();break
     case 'choose':chooseFile(false);break
     case 'readDraft':chooseFile(true);break

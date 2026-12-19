@@ -56,7 +56,12 @@ async function main(){
     await click('view','review')
     await page.fill('#reviewQuery','无此结果')
     await click('reviewAll')
-    assert.equal(await page.inputValue('#reviewQuery'),'')
+    // 重算范围仍是全书，当前筛选只影响界面。手动清空后应还原全部三处。
+    assert.equal(await page.inputValue('#reviewQuery'),'无此结果')
+    assert.equal(await page.locator('#reviewList .bookIssue').count(),0)
+    assert.match(await page.innerText('#reviewList'),/没有匹配项/)
+    assert.equal(call('novel_review').total,3)
+    await page.fill('#reviewQuery','')
     assert.equal(await page.locator('#reviewList .bookIssue').count(),3)
     assert.equal(call('novel_review').total,3)
     assert.equal(call('novel_review',{includeDraft:false}).total,0)

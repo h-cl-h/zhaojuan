@@ -98,6 +98,12 @@ const {chromium}=require('playwright')
     const pluginVersion=JSON.parse(fs.readFileSync('integration/plugins/zhaojuan/.codex-plugin/plugin.json')).version
     assert.equal(pluginVersion,require('../release.cjs')())
     assert.ok((await page.innerText('.plugin')).includes('v'+pluginVersion))
+    for(const suffix of ['Windows-x64-Setup.exe','Linux-amd64.deb']){
+      const url='https://github.com/h-cl-h/zhaojuan/releases/download/v'+pluginVersion+'/ZhaoJuan-'+pluginVersion+'-'+suffix
+      const link=page.locator('a[href="'+url+'"]')
+      assert.equal(await link.count(),1)
+      assert.match(await link.getAttribute('rel'),/noreferrer/)
+    }
     const names=['plugin.zip','marketplace.zip','desktop.zip','offline.html']
     if(fs.existsSync('dist/public/files/zhaojuan-mac.dmg'))names.push('mac.dmg')
     for(const name of names){

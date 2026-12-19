@@ -1,5 +1,7 @@
 /* 照卷 · 离线文本处理。所有偏移均以原文的 UTF-16 位置计，供编辑器直接定位。 */
 const Lens = (() => {
+  const details=typeof StoryDetails==='undefined'?require('./details.js'):StoryDetails
+  const continuity=typeof Continuity==='undefined'?require('./inference.js'):Continuity
   const uid = () => crypto.randomUUID()
   const clean = t => t.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n')
   const count = t => t.replace(/\s/g,'').length
@@ -56,17 +58,19 @@ const Lens = (() => {
   const person='[一-龥]{2,4}?(?=，|。|、|！|？|；|[\\s”]|$)'
   const attributes=[
     ['身高','(?:的)?(?:身高|个子|身高只有|高)?'+link+'('+N+'(?:\\.[0-9０-９]+)?(?:厘米|公分|cm|米[0-9０-９零一二三四五六七八九]{0,2}|m\\b))'],
-    ['年龄','(?:的)?(?:年龄|年纪|今年|那年|当时|如今|现在|已经|才|年仅|年满|刚过|刚刚)?'+link+'('+N+'周?岁)'],
+    ['年龄','(?:的)?(?:年龄|年纪|今年|那年|当时|如今|现在|已经|才|年仅|年满|年方|刚过|刚刚)?'+link+'('+N+'周?岁)'],
     ['座位','(?:的)?(?:座位|位置|一直|依然|仍然|仍|总是|就|又|正|还)?(?:坐在|坐到了|坐到|坐回了|坐回|坐|在|是|位于|搬到|换到|[:：])('+seat+')'],
     ['生日','(?:的)?(?:生日|出生日期)'+link+'(?:在)?((?:'+N+'年)?'+N+'月'+N+'[日号])'],
     ['血型','(?:的)?血型'+link+'((?:AB|A|B|O)(?:型血?)?)(?![a-z])'],
     ['血型','(?:的)?'+link+'((?:AB|A|B|O)型血?)'],
     ['班级','(?:的)?(?:班级|就读于|在|来自|是|转到|转入|读|分在|上)?'+link+'((?:(?:初|高|大)'+N+'|'+N+'年级)?[（(]?'+N+'[）)]?班)'],
     ['体重','(?:的)?体重'+link+'('+N+'(?:公斤|千克|kg|斤))'],
-    ['惯用手','(?:的)?(?:惯用手|习惯用|是个|是)?'+link+'([左右](?:手|撇子|利手))'],
+    ['惯用手','(?:的)?(?:惯用手|习惯用)'+link+'([左右](?:手|撇子|利手))'],
+    ['惯用手','(?:是个|是)?([左右](?:撇子|利手))'],
     ['发色','(?:的)?(?:头发|发色|长发|短发|有一头|留着一头|有着一头)'+link+'('+colors+')'],
     ['瞳色','(?:的)?(?:眼睛|眼眸|瞳色|瞳孔|眸子|虹膜)'+link+'('+colors+')'],
-    ['颜色','(?:的)?(?:颜色|外壳|表面|通体|原本|依然|一直)?(?:是|为|呈|[:：]|刷成|涂成|是个|是一把|是一只|是一辆|是一枚|是一条)('+colors+')'],
+    ['颜色','(?:是|为)(?:一只|一条)?([黑白黄灰橘棕褐])(?=[猫狗](?:[，,、”]|$))'],
+    ['颜色','(?:的)?(?:颜色|毛色|外壳|表面|通体|原本|依然|一直)?(?:是|为|呈|[:：]|刷成|涂成|是个|是一把|是一只|是一辆|是一枚|是一条)('+colors+')'],
     ['职业','(?:的)?(?:职业|工作)?(?:是|当|做|担任|成了|是个|是名|是一名|是一位|是一个|[:：])('+jobs+')'],
     ...['父亲','爸爸','母亲','妈妈','哥哥','姐姐','弟弟','妹妹','爷爷','奶奶','外婆','外公'].map(r=>
       [normKey(r)+'的职业','(?:的)?'+r+'(?:的职业|的工作)?(?:是|当|做|担任|成了|是个|是名|是一名|是一位|是一个|[:：])('+jobs+')']),
@@ -78,13 +82,13 @@ const Lens = (() => {
   const bySubject=attributes.map(([k,p])=>[k,new RegExp('^'+p,'i')])
   const implicit=attributes.map(([k,p])=>[k,new RegExp(p,'ig')])
   const jobCue=new RegExp(jobs)
-  const cues=/色|血型|身高|岁|米|cm|体重|[坐排班型]|生日|出生|发色|瞳色|眼[睛眸]|头发|颜色|爸|妈|母亲|父亲|哥哥|妹妹|姐姐|弟弟|奶奶|外婆|外公|爷爷|同桌|室友|好友|学校|故乡|籍贯|住址|家乡|学号|房间号|星座|国籍|楼层|性别|品种|专业|绰号|小名|姓氏|撇子|惯用手|[:：]/i
+  const cues=/色|猫|狗|血型|身高|岁|米|cm|体重|[坐排班型]|生日|出生|发色|瞳色|眼[睛眸]|头发|颜色|爸|妈|母亲|父亲|哥哥|妹妹|姐姐|弟弟|奶奶|外婆|外公|爷爷|同桌|室友|好友|学校|故乡|籍贯|住址|家乡|学号|房间号|星座|国籍|楼层|性别|品种|专业|绰号|小名|姓氏|撇子|惯用手|[:：]/i
   function subject(prefix){
     const s=prefix.replace(/(?:的|现在|今年|当时|那年|已经|如今|才|刚满|年仅|仍然|刚刚|一直|还是|只有|还是个|刚好|不过|大约|大概|依旧|还|总是|刚|是|在|就)+$/g,'')
     const match=s.match(/[一-龥a-zA-Z·]{2,18}$/)
     if(!match)return ''
     const name=match[0].split(/(?:记得|说起|听说|原来|认识|看见|看到|发现|知道|叫做|叫|名叫|据说|那时|当年|这时|去年|今天|后来|班里|班上|开学时|转学生|新来的|只有|同学|男孩|女孩|学生|姓名|关于|那天|此时|其实|可是|但是|直到|然而|的)/).pop()
-    if(/^(cm|kg|mm|ml|AB|父亲|母亲|爸爸|妈妈|姐姐|哥哥|弟弟|妹妹|同桌|老师|名字|眼睛|头发|颜色|发色|瞳色|职业|外壳|职位|班主任|左手|右手)$/i.test(name))return ''
+    if(/^(cm|kg|mm|ml|AB|年方|今年方|父亲|母亲|爸爸|妈妈|姐姐|哥哥|弟弟|妹妹|同桌|老师|名字|眼睛|头发|颜色|毛色|发色|瞳色|职业|外壳|职位|班主任|左手|右手)$/i.test(name))return ''
     if(name.length<2||name.length>6||/^(?:我们|她们|他们|自己|大家|当时|那年|那时|今年|身高|年龄|座位|此时|一个|那天|今天|昨天|去年|他|她|我|你|这个|那位|身旁|身边|教室|窗外|身形|那是|今年|那张|他的|她的|已经|只有|正好|刚满|大概|那个|座位在|现在|不到|还有|甚至|平时|大约|生日|那一年|当时的|如今|这是|这年|这孩子|差不多|那时候|那一年)$/.test(name)||/[有是了着过在没不也就和与或但比到从让把被这那都又很要将仍正能正再给才只往向]/.test(name))return ''
     return name
   }
@@ -108,7 +112,7 @@ const Lens = (() => {
         pats.push([k,new RegExp('^(?:的)?'+escapeRe(k)+'(?:是|为|叫|[:：]|叫做|名叫|在)([^，。！？、；：”“\\s]{1,24})(?=[，。！？；”\\s]|$)')])
       customPatterns.set(name,pats)
     }
-    let prior=''
+    let prior='',priorPet=false
     for(const sent of t.matchAll(/[^。！？；\n]+/g)){
       const raw=sent[0],base=facts.length
       let s=raw,offsets=null
@@ -121,10 +125,14 @@ const Lens = (() => {
       const put=(name,k,m,at)=>{
         const pos=at+m[0].lastIndexOf(m[1]),start=absolute(pos),end=absolute(pos+m[1].length-1)+1
         const value=t.slice(start,end)
+        // 已登记的「毛色」沿用原属性，避免与手动设定、时间线重复提示。
+        const keys=lex.custom.get(name)
+        if(k==='颜色'&&keys?.has('毛色')&&!keys.has('颜色'))k='毛色'
         const id=start+'|'+k
         if(!name||seen.has(id)|| !value|| /^(?:不是|不叫|并非|不在|没有|未知|不详|待定|未定)/.test(value))return
         if(/(?:不|并非|没|不是|不到|接近|超过|将近|约|好像|似乎|差不多|如果|仿佛|猜测|大概|要是|难道|假如|听说)/.test(s.slice(Math.max(0,at-4),pos)))return
         if(k==='身高'&&!(+normalize(k,value)>24&&+normalize(k,value)<310))return
+        if(k==='班级'&&/(?:我们|他们|她们|大家|一共|总共|合计|共有|共是)/.test(name))return
         if(k==='年龄'&&!(+normalize(k,value)<1000))return
         if((k==='父亲'||k==='母亲'||k==='同桌'||k==='班主任'||k==='室友'||k==='好友'||/^(哥哥|姐姐|弟弟|妹妹)$/.test(k)) && (new RegExp('^(?:一名|一个|一位|个|名|位)?'+jobs+'$').test(value)||/^[一他她我你个]|[的了在]/.test(value)))return
         if(k==='座位' && !/(?:排|组|行|列|窗|门|过道|走廊)/.test(value))return
@@ -143,8 +151,23 @@ const Lens = (() => {
         }
       }
       for(const m of mentions)scan(lex.aliases.get(m[0]),m.index+m[0].length)
+      // 颜色在名字之前时，只取有命名线索、常见昵称或已登记名称的猫狗。
+      // 传入截至颜色的片段，避免「白狗小白」把名字里的白作为修改位置。
+      if(/[猫狗]/.test(s)){
+        const pet=(name,match,at)=>{
+          if(/(?:想|希望|计划|准备|打算|如果|假如|听说|不准|不能|不愿|不想|没能)$/.test(s.slice(0,at)))return
+          put(lex.aliases.get(name)||subject(name),'颜色',match,at)
+        }
+        for(const m of s.matchAll(/(^|[，,、]|(?:养[了着的]?|有)(?:一?[只条])?)([黑白黄灰橘棕褐]色?)(?:的)?[猫狗]([，,]?(?:名字叫|名叫|名为|叫做|叫))?([一-龥]{2,4})(?=[，,、”]|$)/g)){
+          const name=m[4]
+          if(!m[3]&&!lex.aliases.has(name)&&!(/^(?:[小大阿][一-龥]|([一-龥])\1)$/.test(name)))continue
+          pet(name,[m[1]+m[2],m[2]],m.index)
+        }
+        for(const m of s.matchAll(/(养[了着]?(?:一只|一条)?(?:名叫|叫做|叫)([一-龥]{2,4})的)([黑白黄灰橘棕褐]色?)(?=的?[猫狗](?:[，,、”]|$))/g))
+          pet(m[2],[m[0],m[3]],m.index)
+      }
       // 代词仅承接紧邻的单一已知主语
-      if(prior&&!mentions.length && /^\s*[他她它](?!们)/.test(s))scan(prior,s.search(/[他她它]/)+1)
+      if(prior&&!mentions.length&&(!priorPet||s.startsWith('它'))&&/^\s*[他她它](?!们)/.test(s))scan(prior,s.search(/[他她它]/)+1)
       if(cues.test(s)||jobCue.test(s)){
         // 同一分句中的省略主语，例如“林雨，女，十五岁，身高一米六三”。
         const lead=s.match(/^([一-龥·]{2,5})[，,](?:[男女][，,])?(?=身高|年龄|今年|生日|血型|体重|[0-9零一二三四五六七八九十])/)
@@ -162,6 +185,7 @@ const Lens = (() => {
           }
         }
         for(const m of s.matchAll(/(?:^|[，,、\s“])([一-龥a-zA-Z·]{2,6})的([一-龥]{1,8})[：:]\s*([^，。、；！？\s”]{1,24})/g)){
+          if(/^(?:[一-龥]{0,3}(?:说|笑|答|问|喊|哭|叫|叹|骂|应|言|嚷|吩咐)道?|道|话|声音|回答)$/.test(m[2]))continue
           const n=lex.aliases.get(m[1])||m[1]
           put(n,normKey(m[2]),[m[0],m[3]],m.index)
         }
@@ -174,6 +198,8 @@ const Lens = (() => {
       }
       const subjects=new Set([...mentions.map(m=>lex.aliases.get(m[0])),...facts.slice(base).map(f=>f.name)])
       prior=subjects.size===1?[...subjects][0]:''
+      priorPet=!!prior&&((/[猫狗]|毛色/.test(s)&&facts.slice(base).some(f=>f.key==='颜色'||f.key==='毛色'))||
+        priorPet&&s.startsWith('它'))
     }
     return facts.sort((a,b)=>a.start-b.start)
   }
@@ -262,7 +288,7 @@ const Lens = (() => {
   }
   function build(chapters,cards,asOf=''){
     const lex=lexicon(cards),manual=new Map(cards.map(f=>[valueKey(f.name,f.key),f]))
-    const db={latest:new Map(manual),manual,history:[],rows:[],lex,cards,reviews:[],track:new Map(),events:[]}
+    const db={details:details.create(),constraints:continuity.seed(cards,lex),latest:new Map(manual),manual,history:[],rows:[],lex,cards,reviews:[],track:new Map(),events:[]}
     const record=item=>{
       const k=valueKey(item.name,item.key)
       if(!db.track.has(k))db.track.set(k,[])
@@ -279,7 +305,7 @@ const Lens = (() => {
       for(const p of lines)db.rows.push(p)
       addEventNames(lex,c.changes)
       const facts=extract(c.body,lex)
-      const found=compare(facts,db,lines,c)
+      const found=compare(facts,db,lines,c,lex,true)
       for(const x of found.conflicts)db.reviews.push({...x,cid:c.id,title:c.title})
       for(const f of facts){
         const item={...f,row:locate(lines,f.start),date:day}
@@ -319,9 +345,9 @@ const Lens = (() => {
   function check(t,db,c={}){
     const lex={aliases:new Map(db.lex.aliases),custom:new Map([...db.lex.custom].map(([n,keys])=>[n,new Set(keys)]))}
     addEventNames(lex,c.changes)
-    return compare(extract(t,lex),db,paragraphs({id:'@',title:'本章',body:t}),c)
+    return compare(extract(t,lex),db,paragraphs({id:'@',title:'本章',body:t}),c,lex,false)
   }
-  function compare(fs,db,lines,c){
+  function compare(fs,db,lines,c,lex,commit){
     const conflicts=[],local=new Map(),cache=new Map(),applied=new Map()
     const changes=[...(c.changes||[])].sort((a,b)=>a.para-b.para)
     let ix=0
@@ -342,6 +368,9 @@ const Lens = (() => {
       }
       local.set(k,{...f,row:{...row,cid:'@',title:'本章'}})
     }
+    for(const issue of continuity.scan(db.constraints,lines,c,lex,hash,commit))conflicts.push(issue)
+    for(const issue of details.scan(db.details,lines,c,lex,hash,commit))conflicts.push(issue)
+    conflicts.sort((a,b)=>a.now.start-b.now.start)
     return {facts:fs,conflicts}
   }
   function effectiveCards(db,changes=[]){
@@ -466,6 +495,15 @@ const Lens = (() => {
     for(const r of suggest)if(!ending.includes(r.text))putRow(r)
     return {text:parts.join('\n\n'),used,cut,count:included.size}
   }
-  return {category,categories,eventOf,validDate,effectiveCards,uid,count,clean,split,normalize,normKey,extract,paragraphs,locate,build,check,related,search,pack,hash,rowID,valueKey,escapeRe}
+  // 保留精确偏移。即使同一段内这个字反复出现，也只标出实际证据所在的那一次。
+  function focusRange(f,row=f?.row,width=350){
+    if(!row||!f?.value)return
+    const pos=f.start-row.start,end=f.end-row.start
+    if(!(pos>=0&&end>pos&&row.text.slice(pos,end)===f.value))return
+    const a=Math.max(0,Math.min(pos-Math.floor((width-f.value.length)/2),row.text.length-width))
+    const b=Math.min(row.text.length,a+width)
+    return {before:(a?'…':'')+row.text.slice(a,pos),value:f.value,after:row.text.slice(end,b)+(b<row.text.length?'…':'')}
+  }
+  return {focusRange,category,categories,eventOf,validDate,effectiveCards,uid,count,clean,split,normalize,normKey,extract,paragraphs,locate,build,check,related,search,pack,hash,rowID,valueKey,escapeRe}
 })()
 if(typeof module!=='undefined')module.exports=Lens

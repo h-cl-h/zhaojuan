@@ -28,7 +28,7 @@ svg{display:block}p{color:#4b6358}.plugin p{margin:19px 0 28px;max-width:420px}
 .primary,.minor{display:inline-flex;justify-content:center;gap:8px;font-weight:500;border-radius:9px;line-height:1.4;white-space:nowrap}
 .primary{background:#215d4c;padding:13px 22px;color:white}.primary:hover{background:#164c3d;text-decoration:none}
 .minor{font-size:13px;border:1px solid #d7e2d7;padding:10px 13px}.minor:hover{background:#f1f6ef;text-decoration:none}
-.row{margin-top:auto;flex-wrap:wrap}
+.row{flex-wrap:wrap}.plugin{align-self:start}.plugin .row{margin-top:0}.plugin .tips{margin-top:24px;border-top:1px solid #d6e3d5;padding-top:18px}.tips p{font-size:14px;margin:8px 0 0}
 .right{display:flex;flex-direction:column;justify-content:space-evenly}.right article{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .right article+article{border-top:1px solid #e3e7e0;margin-top:20px;padding-top:20px}
 .right p{font-size:14px;margin:5px 0;color:#53675e}
@@ -47,15 +47,18 @@ footer{padding:0 0 40px;flex-wrap:wrap;font-size:13px;color:#60766a}
 <body>
 <nav><a class="brand" href="/"><img alt="" src="/favicon.svg">照卷</a><a class="back" href="/"><span>←</span>返回写作桌面</a></nav>
 <main>
-<header><!--SCENE--><h1>插件与下载</h1><p>选择适合这台电脑的版本，离线写作，随时核对前文。</p></header>
+<header><!--SCENE--><h1>插件与下载</h1><p>照卷 {{VERSION}} · 选择适合这台电脑的版本，离线写作，随时核对前文。</p></header>
 <div class="grid">
 <section class="panel plugin">
 <div class="top"><div class="icon"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V5h5a3 3 0 1 1 5 0h4v6a3 3 0 1 1 0 5v5h-6a3 3 0 1 0-5 0z"/></svg></div><div><h2>照卷插件</h2><small>v{{PLUGIN_VERSION}} · Codex 单插件包</small></div></div>
 <p>下载后在 Codex 选择「上传插件压缩包」，直接选中这个 ZIP，无需解压。授权后可查阅前文、核对全书和保存改稿。</p>
 <div class="row"><a class="primary" href="/files/zhaojuan-plugin.zip" download><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载插件 ZIP</a><small>ZIP · {{PLUGIN_SIZE}}</small></div>
+<div class="tips"><h3>只想写作和核对？</h3><p>可以直接在网页写作，也可以下载适合自己系统的安装包。日常核对无需安装插件，无需 API 密钥。</p><p>点「全书核对」查看跨章线索。有细节提示时，点「细节疑点」可对照前后两处原文。</p></div>
 </section>
 <section class="panel right">
 <!--MAC-START--><article><div><h3>Mac 应用　<small>v{{VERSION}}</small></h3><p>独立窗口，打开镜像后拖入「应用程序」。</p><small>macOS 13+ · Apple 芯片 / Intel · {{MAC_SIZE}}</small></div><a class="minor" href="/files/zhaojuan-mac.dmg" download>下载 DMG</a></article><!--MAC-END-->
+<article><div><h3>Windows 安装版</h3><p>Windows 10 / 11，64 位 Intel 或 AMD</p><small>GitHub 下载 · 含运行环境</small></div><a class="minor" href="https://github.com/h-cl-h/zhaojuan/releases/download/v{{VERSION}}/ZhaoJuan-{{VERSION}}-Windows-x64-Setup.exe" target="_blank" rel="noreferrer">下载 EXE</a></article>
+<article><div><h3>Linux 安装版</h3><p>Ubuntu / Debian，64 位 Intel 或 AMD</p><small>GitHub 下载 · 含运行环境</small></div><a class="minor" href="https://github.com/h-cl-h/zhaojuan/releases/download/v{{VERSION}}/ZhaoJuan-{{VERSION}}-Linux-amd64.deb" target="_blank" rel="noreferrer">下载 DEB</a></article>
 <article><div><h3>本机浏览器版</h3><p>使用 Node.js 启动，支持本地书库和插件。</p><small>Windows / Linux / macOS · {{DESKTOP_SIZE}}</small></div><a class="minor" href="/files/zhaojuan-desktop.zip" download>下载 ZIP</a></article>
 <article><div><h3>离线单文件</h3><p>用浏览器打开，可离线核对和整理资料。</p><small>无需安装 · {{OFFLINE_SIZE}}</small></div><a class="minor" href="/files/zhaojuan-offline.html" download>下载 HTML</a></article>
 </section></div>

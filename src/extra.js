@@ -9,7 +9,7 @@ function hintBar(x){
   return `<div class="hintbox">
   ${x.hint?'<div class="assessment '+x.hint.type+'">'+esc(x.hint.text)+'</div>':''}
   ${ai?'<div class="assessment localReview"><strong>'+(ai.cloud?'API 复核':'本机模型')+' · '+esc(ai.verdict)+'</strong>'+ (ai.model?' <small>'+esc(ai.model)+'</small>':'')+'<br>'+esc(ai.reason)+(ai.evidence?'<br>“'+esc(ai.evidence)+'”':'')+'</div>':''}
-  <div class="row">${btn('record','记为变化','time','link',x.id,'从本段起确认新状态',14)}
+  <div class="row">${x.inferred?'':btn('record','记为变化','time','link',x.id,'从本段起确认新状态',14)}
   ${Files.canReview?btn('reason',x.busy?'复核中…':isCloud()?'API 复核':modelPreference()==='off'?'模型设置':'本地复核','magic','ghost',x.id,isCloud()?'预览将发送的片段':'使用本机 Ollama 对照当前段落和前文依据',14):''}</div></div>`
 }
 function sceneDialog(c){
@@ -107,6 +107,7 @@ function editHistory(){
     ${edits.length&&!NovelTools.canUndo(b)?'<small>相关内容已另行编辑，为保护新稿无法直接撤回。</small>':''}
     </section><div class="sep"></div>`
 }
+const restoreDraftButton=()=>btn('restorePrevious','交换当前稿和替换前的草稿','undo','ghost')
 function aiPage(){
   header('协作与提案','设置当前作品的插件权限，查看直接修改和提案',btn('sample','复制试用提问','copy','primary'))
   Desk.content('ai').innerHTML=`<div class="panel"><div class="titlebar"><h2>连接 ChatGPT</h2><span class="pill">${Files.desktop?(['未开放','只读','可投递','自主读写'][b.share||0]):Files.hosted?'浏览器版':'独立网页版'}</span></div>
@@ -119,7 +120,7 @@ function aiPage(){
     <div class="row wrap">${btn('guide','复制协作说明','copy')}${btn('request','粘贴请求','arrow')}</div></details>
     </div></div>
     <div class="panel"><div class="titlebar"><h2>${b.share===3?'修改与提案':'提案收件箱'}</h2>${btn('refreshMail','刷新','undo','link')}</div>
-      <div class="scroller wide stack">${editHistory()}<div id="mailList" class="stack"></div>${b.previousDraft?btn('restorePrevious','交换当前稿和替换前的草稿','undo','ghost'):''}</div>
+      <div class="scroller wide stack">${editHistory()}<div id="mailList" class="stack"></div>${b.previousDraft?restoreDraftButton():''}</div>
     </div>`
   if(Files.desktop){
     $('#share').value=String(b.share||0)
@@ -136,6 +137,9 @@ async function loadMail(){
   const external=Files.desktop?JSON.parse(await native('inbox',b.id)):[]
   if(current!==b||container!==$('#mailList'))return
   mail=[...(b.mail||[]),...external].filter(m=>m.book===b.id&&m.payload&&!(b.handled||[]).includes(m.id))
+  renderMail(container)
+}
+function renderMail(container){
   container.innerHTML=mail.map((m,i)=>{
     const f=m.payload
     return `<article class="fact"><div class="between"><span class="pill">${f.type==='event'?'剧情变化':f.type==='draft'?'候选新稿':'设定'}</span><small>${new Date(m.created).toLocaleString('zh-CN')}</small></div>
@@ -153,13 +157,15 @@ async function finishMail(m){
   b.handled=[...(b.handled||[]),m.id]
   invalidate();save()
   if(!await flush())throw Error('未能保存处理结果，请先备份。')
+  mail=mail.filter(item=>item.id!==m.id)
+  if($('#mailList'))renderMail($('#mailList'))
   if(Files.desktop&&m.external)await native('consume',m.id)
   closeModal()
 }
 function showProposal(m){
   const p=m.payload
   chosenMail=m
-  const body=p.type==='draft'?'<b>'+esc(p.title||'新稿')+'</b><div class="passage">'+esc(p.text)+'</div><small>采用后会替换新稿。保留一份被替换的草稿，可在协作与提案中交换回来。</small>':
+  const body=p.type==='draft'?'<b>'+esc(p.title||'新稿')+'</b><div class="passage">'+esc(p.text)+'</div><small>采用后会替换新稿。'+draftNotice+'</small>':
     '<h3>'+esc(p.name)+' · '+esc(p.key)+'</h3><div class="passage">'+esc(p.value)+'</div><p>'+esc(p.note)+'</p><small>'+(p.type==='event'?esc(p.chapterTitle||'新稿')+' · 第'+(Number(p.para)||1)+'段起':'仅可新增设定，不会覆盖已有内容。')+'</small>'
   modal('审阅提案',body,submit('adoptMail',p.type==='draft'?'替换新稿并核对':'确认采用'))
 }
@@ -174,7 +180,7 @@ async function extraAction(a,v,x){
       if(d&&!L.validDate(d))throw Error('请填写有效日期。')
       c.date=d;invalidate();save();go(view,chapter);if(view!=='editor')run();break
     }
-    case 'record':changeForm(active(),{...x.now,kind:x.old.kind||L.category(x.now.key),para:x.row.no,note:x.ai?.evidence||''});break
+    case 'record':if(x.inferred)return;changeForm(active(),{...x.now,kind:x.old.kind||L.category(x.now.key),para:x.row.no,note:x.ai?.evidence||''});break
     case 'changeNew':changeForm(b.draft.body.trim()?b.draft:b.chapters.at(-1)||b.draft);break
     case 'changeFor':changeForm(cs[+v]);break
     case 'eventEdit':case 'eventDel':case 'eventRemove':{
@@ -257,8 +263,7 @@ async function extraAction(a,v,x){
       }
       NovelTools.run(b,'novel_propose',args)
       if(p.type==='draft'){
-        if(b.draft.body.trim())b.previousDraft=b.draft
-        b.draft={...blankDraft(),title:p.title||'',body:L.clean(p.text),date:p.date||''}
+        replaceDraft({title:p.title||'',body:L.clean(p.text),date:p.date||''})
         if(chapter==='draft'){invalidate();sidebar();editor()}
       }else if(p.type==='event'){
         storeEvent(cs.find(g=>g.id===chapterId),{name:p.name,key:p.key,value:p.value,kind:p.kind,para:p.para,note:p.note})
@@ -267,7 +272,10 @@ async function extraAction(a,v,x){
         if(b.cards.some(g=>g.name===name&&g.key===f.key))throw Error('该属性已有设定，请到设定集手动比较和修改。')
         b.cards.push({id:L.uid(),name,key:f.key,value:f.value,kind:f.kind,aliases:b.cards.find(g=>g.name===name)?.aliases||[]})
       }
-      await finishMail(m);go(p.type==='draft'?'editor':p.type==='card'?'cards':'timeline');notify('已采用提案');break
+      await finishMail(m)
+      go(p.type==='draft'?'editor':p.type==='card'?'cards':'timeline')
+      if(p.type!=='draft')run()
+      notify('已采用提案');break
     }
   }
 }

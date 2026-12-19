@@ -212,7 +212,10 @@ nav{gap:2px;margin-top:17px}.nav{padding-block:9px}.dir{margin-top:15px;padding-
 .apiPicker button{flex:none;min-height:42px}
 .apiPicker select{min-width:0;text-overflow:ellipsis}
 #dialog:has(.apiPicker){width:min(600px,94vw)}
-#dialog:has(.apiPicker) .dialogbody{gap:13px}
+#dialog[open]:has(.apiPicker){display:flex;flex-direction:column;overflow:hidden}
+#dialog:has(.apiPicker) .dialogbody{gap:13px;flex:1 1 auto;min-height:0;overflow:auto}
+#dialog:has(.apiPicker) :is(.titlebar,.foot,#modalError){flex:none}
+#dialog:has(.apiPicker) #modalError{max-height:22vh;overflow:auto;overflow-wrap:anywhere}
 #modelFields small,#dialog:has(.apiPicker) small{line-height:1.6}
 @media(max-width:510px){.apiPicker{flex-wrap:wrap}.apiPicker .form{flex-basis:100%}.profileFields{flex-direction:column;align-items:stretch}}
 
